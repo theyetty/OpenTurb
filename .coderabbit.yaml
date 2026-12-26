@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-GB
+tone_instructions: Use short sentences and simple English. Say what goes wrong and when, not only what could be nicer. Leave out praise and small matters of taste.
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  collapse_walkthrough: true
+  assess_linked_issues: true
+  # Less noise
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  suggested_reviewers: false
+  suggested_labels: false
+  related_issues: false
+  related_prs: false
+
+  # A person approves, never the bot
+  auto_approvals:
+    enabled: false
+
+  auto_review:
+    enabled: true
+    drafts: true
+    ignore_usernames:
+      - dependabot[bot]
+
+  path_filters:
+    - "!PackageSources/OpenTurbApp/package-lock.json"
+    - "!tools/accuracy/reports.json"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        CONTRIBUTING.md has the rules of this project. Say so if a change:
+        - does several unrelated things, or is long without making clear what it changes
+        - adds a file from Microsoft's MSFS SDK
+        - claims in text for users that the turbulence is accurate, certified or real data. It is an estimate from forecasts
+        Do not ask for comments or docstrings in the code.
+    - path: "module/OpenTurb.cpp"
+      instructions: |
+        This runs inside Microsoft Flight Simulator, as a WASM module, on every frame. It moves the user's aircraft, so a mistake here can throw it around.
+        Look first for: values that are not finite, division by zero, wrong units (feet and metres, degrees and radians, per second and per frame), wrong signs,
+        pushes without a limit, and pushes while on the ground, paused or above 4x time acceleration.
+        Say so if a change makes it download more weather. Open-Meteo limits how much each user can download in a day.
+        Comments here only give units, such as // m/s. Do not ask for others.
+    - path: "PackageSources/OpenTurbApp/src/**"
+      instructions: |
+        This is an app on the tablet of the simulator, which has an old and slow browser. Look for work on every frame, and for listeners and timers that are never removed.
+        Radar cells are single characters: "0" plus 100 times the strength (EDR, 0 to 0.60), "!" for not loaded and "~" for ground. A range such as [:-}] in a
+        pattern is meant as a range of strengths.
+        Text that users see is in simple English.
+    - path: "tools/**"
+      instructions: |
+        These are the tests and the checks. Say so if a change makes a test weaker, raises a limit or removes a case without giving a reason.
+        Tests that use random numbers must not fail by chance.
+    - path: ".github/workflows/**"
+      instructions: |
+        check.yml runs code from strangers, so it may only read. comment.yml may write, so it must never run or trust anything from a pull request.
+        Files from Microsoft's SDK must never go into a cache, an artifact or a release.
+
+  pre_merge_checks:
+    # The code has few comments on purpose
+    docstrings:
+      mode: "off"
+    title:
+      mode: warning
+      requirements: Says in a few plain words what changes for users or contributors.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: One clear change
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass if the pull request makes one change, and its description says in plain words what changes and why.
+          Fail if it mixes unrelated changes, reformats or renames code that the change does not need, or if the description does not explain a large part of it.
+      - name: No SDK files
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Fail if the pull request adds files that belong to Microsoft's MSFS SDK, such as headers, libraries, efb_api, msfs-sdk or the build.js of the EFB sample.
+          Pass otherwise. Mentioning the SDK, or npm packages in package.json, is fine.
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - CONTRIBUTING.md
+      - docs/how-it-works.md
