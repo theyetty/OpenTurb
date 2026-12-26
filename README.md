@@ -74,15 +74,18 @@ Everything is downloaded from [Open-Meteo](https://open-meteo.com). If one forec
 
 ## How accurate is it?
 
-**Our goal is to get as close to real life as possible.** It is not there yet, so here is exactly where it stands. These are the results of version 1.2.9.
+**Our goal is to get as close to real life as possible.** It is not there yet, so here is exactly where it stands.
 
-**Is it rough in the right places?** We put Open Turb at the place, height and time of 360 reports from real pilots over the United States. Higher is better:
+**Is it rough in the right places?** We put Open Turb on a short stretch of flight at the place, height and time of 360 reports from real pilots over the United States. Higher is better:
 
 | | Result | What it means |
 |---|---|---|
-| Tells rough from smooth | **68%** | Of one rough and one smooth report, how often the rough one gets more turbulence. Guessing would give 50% |
-| Finds the rough air | **30%** | How often it is bumpy where pilots reported moderate turbulence or worse |
-| Leaves smooth air alone | **84%** | How often it is smooth where pilots reported smooth air |
+| Tells rough from smooth | **73%** | Of one rough and one smooth report, how often the rough one gets more turbulence. Guessing would give 50% |
+| Finds the rough air | **38%** | How often it is bumpy where pilots reported moderate turbulence or worse |
+| Leaves smooth air alone | **89%** | How often it is smooth where pilots reported smooth air |
+
+**Is it bumpy often enough?** At cruise, it is light or worse 11% of the time, and moderate or worse 1.7%. The curve that turbulence forecasters use, made from measurements by airliners,
+gives 14% and 1.3%. This was measured in one week of December, over the United States and Europe.
 
 **Is it as strong as in a real airliner?** The largest bump in a minute of cruise, compared with an estimate from real airline flights. 100% is as strong as real life:
 

@@ -23,9 +23,14 @@ function strength(report) {
   if (missing.length || ground === null) throw new Error(`No weather for the report at ${hour} ${report.lat},${report.lon}. Record the reports again.`);
   // The height of the ground is that of the highest corner, so never below it
   sim.vars["PLANE ALT ABOVE GROUND"] = Math.max(100, alt - ground);
-  const status = sim.run(15, 10);
-  if (!status.source) throw new Error("The module did not take the weather");
-  return status.edr;
+  // A pilot reports the worst of a stretch of flight, so this looks at 40 km around the place, within the square that has weather
+  const from = Math.floor(report.lon * 2) / 2, km = 1 / (111.2 * Math.cos(report.lat * Math.PI / 180));
+  return Math.max(...[0, -20, -10, 10, 20].map((east, i) => {
+    sim.vars["PLANE LONGITUDE"] = Math.min(from + 0.499, Math.max(from + 0.001, report.lon + east * km));
+    const status = sim.run(i ? 5 : 15, 10);
+    if (!status.source || sim.requests.length > 1) throw new Error("The module did not take the weather");
+    return status.edr;
+  }));
 }
 
 const LEVELS = [["Smooth", (l) => l === 0], ["Light", (l) => l > 0 && l < 1.5], ["Light to moderate", (l) => l === 1.5], ["Moderate or worse", (l) => l >= 2]];

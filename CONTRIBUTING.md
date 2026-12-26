@@ -83,6 +83,8 @@ Run both before and after your change, and put the difference in your pull reque
 
 The goal is to get as close to real life as possible. [How the tests work](docs/how-it-works.md#how-it-is-tested) also says where Open Turb is still far off.
 
+Do not make everything rougher to find more rough air. At cruise it should be light or worse about 14% of the time, and moderate or worse about 1.3%.
+
 Do not adjust the numbers until these results look good. A change needs a reason from how the air or the aircraft works, and a flight in the sim.
 
 ## Style

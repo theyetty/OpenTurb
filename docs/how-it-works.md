@@ -59,8 +59,8 @@ weather data, lost internet, time acceleration, aircraft of many sizes, and sims
 ### 2. Is it rough in the right places?
 
 `tools/accuracy/score.mjs` uses 360 reports from real pilots over the United States, in three hours of the 10th of each month of 2026. That is a fixed
-rule, so that no day was picked for its result. For each report, Open Turb is put at the same place, height and time, with the forecast for that hour. Then we compare
-what it makes of it with what the pilot said.
+rule, so that no day was picked for its result. For each report, Open Turb is put at the same place, height and time, with the forecast for that hour. A pilot reports the worst
+of a stretch of flight, so we take the roughest of five points along 40 km, and compare that with what the pilot said.
 
 ### 3. Is it as strong as in real life?
 
@@ -77,11 +77,16 @@ an estimate from two sources: how each type responds to gusts, from the World Me
 - **They run without the sim.** They cannot say how it feels in the cockpit, or how the flight model of a certain add-on aircraft responds. That needs people who fly.
 - **Pilots report by feel,** in aircraft of all sizes, and often a little away from the place they name.
 - **The reports are from the United States only.** Europe and the rest of the world use other forecasts, and those are not compared yet.
+- **They do not show how often it should be bumpy.** Pilots report mostly when it is rough. So a change that makes everything rougher finds more of the rough air, and looks better here than it is.
+  Compare it with real measurements too: airliners meet light turbulence or worse about 14% of the time at cruise, and moderate or worse about 1.3%. That is the curve for 20,000 to 45,000 ft
+  that turbulence forecasts are made with ([mean and spread of EDR](https://doi.org/10.5194/amt-13-1373-2020): -2.953 and 0.602 for its logarithm).
 - **Steady turbulence is simpler than real life,** where it comes in bursts.
 
 ## Where it could get closer to real life
 
-- **Finding more of the rough air.** Open Turb is bumpy in only 30% of the places where pilots reported moderate or worse.
+- **Finding more of the rough air.** Open Turb is bumpy in only 38% of the places where pilots reported moderate or worse. Making wind shear stronger is not the answer:
+  twice as strong finds more, but would make a third of all cruise flight bumpy. It has to get better at telling where. How the wind stretches and turns
+  looks promising by itself, but needs more reports to be sure.
 - **Stronger peaks.** The largest bumps are 61 to 87% of the estimate.
 - **Air over mountains,** which is hard to see in a forecast.
 - **Pilot reports from other parts of the world.**
