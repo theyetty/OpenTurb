@@ -100,7 +100,7 @@
   window.RunwayDesignator = anything(); window.Avionics = anything(); window.BaseInstrument = class {};
   window.Include = { addScript() {}, addImport() {}, addImports() {} };
 </script>
-<script src="../PackageSources/OpenTurbApp/node_modules/@microsoft/msfs-sdk/msfssdk-iife.js"></script>
+<script src="../PackageSources/node_modules/@microsoft/msfs-sdk/msfssdk-iife.js"></script>
 <script>
   const bus = { getSubscriber: () => ({ on: () => ({ handle: () => ({ destroy() {} }) }) }), getPublisher: () => ({ pub() {} }), on: () => ({ destroy() {} }), pub() {} };
   let installed = [];

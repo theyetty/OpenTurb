@@ -1,0 +1,39 @@
+name: Suggest a feature
+description: An idea to make Open Turb better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your idea. Please [look whether someone had it before you](https://github.com/theyetty/OpenTurb/issues?q=is%3Aissue%20label%3Aenhancement). If so, give that one a thumbs up.
+
+        Some things are left out on purpose: custom weather, changing the sim's weather or wind, and anything that needs an account or many more downloads.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing, or what bothers you?
+      placeholder: On the radar I cannot see how high the rough air ahead goes.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like instead?
+      description: A drawing or a picture helps
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: How is it in real life?
+      description: If it is about how turbulence feels or behaves, tell us how you know. A source, a video or your own experience as a pilot all help.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on this yourself?
+      options:
+        - "No"
+        - Yes, if it is approved
+        - I can test it in the sim
+    validations:
+      required: true

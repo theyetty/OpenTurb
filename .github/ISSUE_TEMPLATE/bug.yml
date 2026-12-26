@@ -1,0 +1,80 @@
+name: Report a problem
+description: Something does not work, or the turbulence feels wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Two things to check first:
+        - Is there only **one** Open Turb folder in your Community folder? With both `openturb` and `yetty-openturb` you get twice the turbulence.
+        - Do you use the [latest version](https://github.com/theyetty/OpenTurb/releases/latest)?
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you see or feel, and what did you expect instead?
+      placeholder: In a climb through 8,000 ft the aircraft rolled hard to the left. I expected light bumps.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In the app, open **Diagnostics** soon after the problem, take a screenshot and drop it here. It does not show your position.
+        Or press **Save report** and drop `openturb-report.txt` here. It is in `WASM\MSFS2024\openturb\work`, in one of these folders:
+        - Microsoft Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalState`
+        - Steam: `%APPDATA%\Microsoft Flight Simulator 2024`
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Open Turb version
+      description: At the top right of the app
+      placeholder: 1.2.9
+    validations:
+      required: true
+  - type: input
+    id: aircraft
+    attributes:
+      label: Aircraft
+      description: Its name and who made it
+      placeholder: Fenix A320
+    validations:
+      required: true
+  - type: dropdown
+    id: weather
+    attributes:
+      label: Weather in the sim
+      options:
+        - Live weather
+        - Live weather with an earlier time, within the past 24 hours
+        - Another date
+        - A preset or custom weather (not supported)
+        - From another add-on, such as Active Sky
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: When did it happen?
+      multiple: true
+      options:
+        - On the ground
+        - Takeoff or first climb
+        - Climb or descent
+        - Cruise
+        - Approach or landing
+        - During a test in Diagnostics
+        - All the time
+  - type: input
+    id: others
+    attributes:
+      label: Other add-ons that change the weather or move the aircraft
+      placeholder: None, or for example Active Sky or another turbulence add-on
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: The route and time, a video, or whether it happens every time
