@@ -132,7 +132,7 @@ export interface ModuleDetails {
 }
 
 /** The same as VERSION in module/OpenTurb.cpp */
-export const APP_VERSION = "1.2.8";
+export const APP_VERSION = "1.2.9";
 
 /** One second: strength (EDR), g sent, g felt, g that the sim's own gusts would give */
 export type Sample = [number, number, number, number];
