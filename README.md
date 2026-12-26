@@ -78,6 +78,7 @@ Everything is downloaded from [Open-Meteo](https://open-meteo.com). If one forec
 
 **Is it rough in the right places?** We put Open Turb on a short stretch of flight at the place, height and time of 360 reports from real pilots over the United States. Higher is better:
 
+
 | | Result | What it means |
 |---|---|---|
 | Tells rough from smooth | **73%** | Of one rough and one smooth report, how often the rough one gets more turbulence. Guessing would give 50% |
