@@ -1,0 +1,76 @@
+name: Check
+
+# Builds and tests every pull request. It runs code from the pull request, so it may only read; comment.yml writes the comment.
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RESULT: ${{ github.workspace }}/build/result
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Get the SDK from Microsoft
+        run: |
+          mkdir -p "$RESULT"
+          node tools/ci/get-sdk.mjs "$RUNNER_TEMP/sdk"
+          echo "MSFS2024_SDK=$RUNNER_TEMP\\sdk" >> "$GITHUB_ENV"
+      - name: Set up
+        run: bash tools/setup.sh
+      - name: Build the app
+        working-directory: PackageSources/OpenTurbApp
+        run: npm run build
+      - name: Build the module
+        run: bash tools/build-module.sh
+      - name: Package
+        run: node tools/package.mjs
+      - name: Test
+        run: node tools/test-all.mjs --json="$RESULT/tests.json"
+      - name: Compare with pilot reports
+        if: ${{ !cancelled() }}
+        run: node tools/accuracy/score.mjs --json="$RESULT/score.json"
+      - name: Compare with the version before this pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" "$BASE"
+          (cd "$RUNNER_TEMP/before" && bash tools/build-module.sh)
+          node tools/accuracy/score.mjs --module="$RUNNER_TEMP/before/PackageSources/modules/OpenTurb.wasm" --json="$RESULT/before.json"
+      - name: Test the tests
+        if: ${{ !cancelled() }}
+        run: node tools/ci/sabotage.mjs --json="$RESULT/sabotage.json"
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: node tools/ci/report.mjs "$RESULT" --gate >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: result
+          path: build/result
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-turb-to-try-in-the-sim
+          path: build/package
