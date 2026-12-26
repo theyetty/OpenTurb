@@ -7,8 +7,6 @@
     "build": "node ./build.js"
   },
   "dependencies": {
-    "@efb/efb-api": "file:../efb_api/dist/",
-    "@microsoft/msfs-sdk": "file:../vendor/microsoft-msfs-sdk-2.1.1.tgz",
     "@microsoft/msfs-types": "^1.14.6"
   },
   "devDependencies": {
