@@ -55,7 +55,7 @@
   };
   let report = "";
   const details = () => reply("OPENTURB_DETAILS", {
-    version: has("old") ? "0.0.9" : "1.2.8", sim: "12.2.282174.999", fps: 47, rate: 1, report, simWind: [1.2, 2.3, 30], terrain: "in use",
+    version: has("old") ? "0.0.9" : "1.2.9", sim: "12.2.282174.999", fps: 47, rate: 1, report, simWind: [1.2, 2.3, 30], terrain: "in use",
     tests: { Light: "A20N 100%, 10500 m, expected 0.055 g", Moderate: "A20N 100%, 10500 m, expected 0.112 g" },
     events: [[1798038900, "Aircraft: A20N"], [1798038900, "On the ground"], [1798039010, "Weather from Met Office UK"], [1798039080, "Turbulence on"], [1798039090, "Controls: roll x3.281, side x1, up x1, speed x1"], ...(has("stopped") ? [[1798039180, "Controls: stopped: roll expected 0.0123, was 0.4031 (roll x3.281, side x1, up x1, speed x1)"], [1798039180, "Stopped for safety"]] : [])],
   });
