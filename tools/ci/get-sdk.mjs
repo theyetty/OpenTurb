@@ -4,7 +4,6 @@
 // OPENTURB_SDK_SOURCE can name another folder or web address with the same zip files, for a test.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";
 
@@ -62,7 +61,9 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 $db = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($Msi, 0))
 foreach ($table in 'Media', 'Directory', 'Component', 'File') { $db.GetType().InvokeMember('Export', 'InvokeMethod', $null, $db, @($table, $Out, "$table.idt")) | Out-Null }`;
 
-const work = mkdtempSync(join(tmpdir(), "openturb-sdk-"));
+// Next to the result, because files cannot be moved to another drive, and GitHub has its temporary folder on another one.
+mkdirSync(dirname(out), { recursive: true });
+const work = mkdtempSync(`${out}-unpacking-`);
 try {
   writeFileSync(join(work, "tables.ps1"), TABLES);
   for (const { zip: name, folders, not } of PARTS) {
