@@ -1,0 +1,51 @@
+name: Collect pilot reports
+
+# Collects a share of the pilot reports and their forecasts every day, and saves it to the branch pilot-reports. One run a day, to stay
+# well within what the weather service allows for free. Delete this file when a run says that everything is collected.
+on:
+  schedule:
+    - cron: "20 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collect
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  collect:
+    if: ${{ github.repository == 'theyetty/OpenTurb' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Open the branch with the data
+        run: |
+          if git ls-remote --exit-code --heads origin pilot-reports > /dev/null; then
+            git fetch --depth=1 origin pilot-reports
+            git worktree add -B pilot-reports build/reports FETCH_HEAD
+          else
+            git worktree add --orphan -b pilot-reports build/reports
+          fi
+      - name: Collect
+        # Twice, so that what is left of the day goes to the next part when one is finished
+        run: |
+          for i in 1 2; do node tools/accuracy/collect.mjs --data=build/reports | tee -a "$GITHUB_STEP_SUMMARY"; done
+      - name: Save
+        if: ${{ !cancelled() }}
+        working-directory: build/reports
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pilot reports of $(date -u +%F)"
+          git push origin HEAD:refs/heads/pilot-reports
