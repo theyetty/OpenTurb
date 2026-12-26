@@ -46,13 +46,15 @@ jobs:
         run: bash tools/build-module.sh
       - name: Test
         run: node tools/test-all.mjs
-      - name: Compare with pilot reports
-        run: node tools/accuracy/score.mjs
+      - name: Compare with pilot reports and real airliners
+        run: |
+          node tools/accuracy/score.mjs
+          node tools/accuracy/airliners.mjs
       - name: Package
         run: node tools/package.mjs
       - name: Zip
         shell: pwsh
-        run: Compress-Archive -Path build/package/yetty-openturb -DestinationPath "build/openturb-$env:VERSION.zip"
+        run: Compress-Archive -Path build/package/openturb -DestinationPath "build/openturb-$env:VERSION.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: zip

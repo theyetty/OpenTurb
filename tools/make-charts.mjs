@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const [aircraft = "", file = join(process.env.LOCALAPPDATA, "Packages/Microsoft.Limitless_8wekyb3d8bbwe/LocalState/WASM/MSFS2024/yetty-openturb/work/openturb.json")] = process.argv.slice(2);
+const [aircraft = "", file = join(process.env.LOCALAPPDATA, "Packages/Microsoft.Limitless_8wekyb3d8bbwe/LocalState/WASM/MSFS2024/openturb/work/openturb.json")] = process.argv.slice(2);
 const saved = JSON.parse(readFileSync(file, "utf8")).tests;
 const tests = ["Light", "Moderate", "Severe"].map((level) => {
   const text = saved[level];
