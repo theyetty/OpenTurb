@@ -1,10 +1,12 @@
 // Puts the built files together as a package for the Community folder, the same as Build All In Project in the sim does, without
 // the sim.   node tools/package.mjs [folder]     The folder is build/package if left out.
+// Only the name of its folder is another one. Never change that again: the sim keeps the settings under it, and people who add a new
+// version next to an old one would get twice the turbulence.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const root = resolve(import.meta.dirname, ".."), NAME = "yetty-openturb";
-const out = join(resolve(process.argv[2] ?? join(root, "build/package")), NAME);
+const root = resolve(import.meta.dirname, ".."), NAME = "yetty-openturb", FOLDER = "openturb";
+const out = join(resolve(process.argv[2] ?? join(root, "build/package")), FOLDER);
 const definition = readFileSync(join(root, `PackageDefinitions/${NAME}.xml`), "utf8");
 const read = (tag, text = definition) => text.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "";
 const version = definition.match(/<AssetPackage Version="([^"]+)"/)[1];
@@ -43,4 +45,4 @@ const manifest = {
   total_package_size: String(content.reduce((sum, file) => sum + file.size, 0)),
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
-console.log(`${out}\n${NAME} ${version}, ${files.length} files`);
+console.log(`${out}\nOpen Turb ${version}, ${files.length} files`);

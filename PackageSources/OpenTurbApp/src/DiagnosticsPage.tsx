@@ -48,7 +48,7 @@ export class DiagnosticsPage extends GamepadUiView<HTMLDivElement, DiagnosticsPa
       case "saving":
         return "Saving...";
       case "saved":
-        return "Saved as openturb-report.txt in WASM\\MSFS2024\\yetty-openturb\\work, in the sim's data folder.";
+        return "Saved as openturb-report.txt in WASM\\MSFS2024\\openturb\\work, in the sim's data folder.";
       case "failed":
         return "The sim could not save the report. Share a screenshot of this page instead.";
       default:

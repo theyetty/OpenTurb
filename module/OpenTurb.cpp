@@ -1369,7 +1369,7 @@ namespace
 	struct Check
 	{
 		int axis = 0, step = 0, rounds = 0;
-		int free = 0;
+		int free = 0, watch = 15; // frames
 		bool retry = false, wrote = false;
 		double base = 0, before = 0;
 		double rate = 0, frame = 0;
@@ -1448,6 +1448,8 @@ namespace
 		g_checking = Check();
 		g_checking.axis = axis;
 		g_checking.retry = retry;
+		if (g_axes[axis].var >= ROT_X)
+			g_checking.watch = 5;
 	}
 
 	void FinishAxis(Axis& a, double measured, bool odd)
@@ -1479,10 +1481,15 @@ namespace
 		const auto exact = [](const Axis& b) { return b.state == GOOD && b.scale == 1; };
 		if (next == SPEED && !(exact(g_axes[SIDE]) && exact(g_axes[UP])))
 			g_axes[next++].state = OFF;
+		const double own = g_checking.own;
 		g_checking = Check();
 		g_checking.axis = next;
 		if (next < AXES && (g_axes[next].var >= ROT_X) == (a.var >= ROT_X) && a.state == GOOD)
+		{
 			g_axes[next].scale = a.scale;
+			g_checking.own = own;
+			g_checking.watch = 5;
+		}
 		DescribeCheck();
 		if (next == AXES)
 		{
@@ -1531,8 +1538,8 @@ namespace
 			double doubt = 0;
 			const double measured = c.fit.Solve(doubt), factor = LeftFactor(a, measured, Least(a));
 			const bool even = factor != 1 || fabs(c.sum / c.fit.n) <= allowed;
-			const bool guess = factor != 1 && !c.retry && c.axis != SPEED;
-			const bool clear = factor != 0 ? doubt < std::max(0.1 * fabs(factor), guess ? 0.08 : 0) && even : doubt < 0.03;
+			const bool guess = factor != 1 && !c.retry && a.var >= ROT_X;
+			const bool clear = factor != 0 ? doubt < std::max(0.1 * fabs(factor), guess ? std::min(0.08, 0.3 * fabs(factor)) : 0) && even : doubt < 0.03;
 			if (clear || c.rounds >= MAX_ROUNDS)
 				FinishAxis(a, clear ? measured : 0, clear && factor == 0 && fabs(measured) > 0.1);
 			return;
@@ -1544,7 +1551,7 @@ namespace
 		}
 		c.before = seen;
 		c.frame = dt;
-		if (c.free < 5 || !steady)
+		if (c.free < c.watch || !steady)
 			return;
 		c.base = seen;
 		if (Write(a, seen + NUDGE[c.step] * a.nudge))

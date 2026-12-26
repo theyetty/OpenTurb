@@ -207,6 +207,20 @@ const tests = {
     console.log(`    ready in ${ready} of 40 flights, wrong in ${wrong} of 120, largest writes ${Object.values(jump).map((x) => x.toFixed(2)).join(", ")}`);
     assert.ok(jump["VELOCITY BODY X"] < 1 && jump["VELOCITY BODY Y"] < 1 && jump["VELOCITY BODY Z"] < 1 && jump["ROTATION VELOCITY BODY Z"] < 0.25); assert.ok(ready >= 37); assert.ok(wrong <= 3);
   },
+  "a bump is never taken for another unit"() {
+    // Flights in which 1.2.8 pushed far too hard during the check, with the same bumps every time: roll taken for degrees, side for feet,
+    // and an ordinary bump for a fault of the sim.
+    const chance = Math.random;
+    try {
+      for (const [seed, bumps, fps] of [[5001325, 1, 30], [5001512, 1, 60], [8001865, 1, 30], [1000975, 1, 30], [11000533, 1, 30]]) {
+        let a = seed; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+        const sim = new Sim(), store = sim.store; sim.bumps = bumps; let checking = true;
+        sim.store = (n, x) => { if (checking) assert.ok(Math.abs(x - sim.vars[n]) < (n.startsWith("ROT") ? 0.25 : 1), `flight ${seed}: ${n} from ${sim.vars[n]} to ${x}`); return store(n, x); };
+        sim.hands = (v, dt) => { v["VELOCITY BODY Z"] += (Math.random() * 2 - 1) * bumps * 15 * dt; };
+        sim.run(1); for (let k = 0; k < 120 && checking; k++) { sim.run(1, fps); const s = sim.statuses.at(-1); checking = s.checking || !s.check; }
+      }
+    } finally { Math.random = chance; }
+  },
   "leaves takeoff alone until 500 ft, and tries a failed check again"() {
     const sim = new Sim({ respond: () => ({ code: 200, body: weather({ mean: 10, gust: 18 }) }) }); Object.assign(sim.vars, { "PLANE ALTITUDE": 2, "PLANE ALT ABOVE GROUND": 2, "SIM ON GROUND": 1, "AIRSPEED TRUE": 70, "AMBIENT DENSITY": 1.2 });
     sim.run(5); sim.vars["SIM ON GROUND"] = 0; for (let agl = 2; agl < 150; agl += 5) { sim.vars["PLANE ALTITUDE"] = sim.vars["PLANE ALT ABOVE GROUND"] = agl; sim.run(1); }
@@ -235,7 +249,7 @@ const tests = {
       const sim = new Sim({ store: (n, x) => (n.startsWith("ROT") ? x : x + wind) }); sim.run(1); sim.send({ cmd: "test" }); const s = sim.run(12, 60);
       assert.match(s.check, /^roll x1, side off, up off, speed off$/, `speed off by ${wind} ft/s`); assert.equal(s.idle, "");
     }
-    const refused = new Sim(); refused.failSets = true; refused.run(1); refused.send({ cmd: "test" }); assert.equal(refused.run(3).idle, "The sim did not accept the pushes");
+    const refused = new Sim(); refused.failSets = true; refused.run(1); refused.send({ cmd: "test" }); assert.equal(refused.run(4).idle, "The sim did not accept the pushes");
   },
   "stops at once if the sim changes its mind"() {
     const sim = new Sim(); sim.run(1); sim.send({ cmd: "test" }); sim.run(5, 60); assert.equal(sim.statuses.at(-1).idle, "");
@@ -506,7 +520,7 @@ const tests = {
     const sim = new Sim(); sim.run(1); sim.send({ cmd: "test", level: "Light" }); sim.run(8); assert.equal(sim.send({ cmd: "test", level: "Severe" }).test, 20); sim.run(25); const t = JSON.parse(sim.file).tests; assert.deepEqual(Object.keys(t), ["Light", "Severe"]);
     sim.send({ cmd: "test", level: "Silly" }); assert.equal(sim.statuses.at(-1).test, 0); sim.send({ cmd: "test", level: 5 }); assert.equal(sim.statuses.at(-1).testLevel, "Moderate");
   },
-  "a test lasts 20 s after the check"() { const sim = new Sim(); sim.vars["ROTATION VELOCITY BODY Z"] = 0.5; sim.run(1); sim.send({ cmd: "test" }); sim.run(1); sim.vars["ROTATION VELOCITY BODY Z"] = 0.5; const s = sim.run(1); assert.equal(s.test, 20); sim.run(8); assert.ok(sim.statuses.at(-1).test > 10); assert.equal(sim.run(20).test, 0); },
+  "a test lasts 20 s after the check"() { const sim = new Sim(); sim.vars["ROTATION VELOCITY BODY Z"] = 0.5; sim.run(1); sim.send({ cmd: "test" }); sim.run(1); sim.vars["ROTATION VELOCITY BODY Z"] = 0.5; const s = sim.run(1); assert.equal(s.test, 20); sim.run(8); assert.ok(sim.statuses.at(-1).test > 10); assert.equal(sim.run(21).test, 0); },
   "leaves nothing behind when it stops"() { const sim = new Sim(); sim.run(1); sim.send({ cmd: "test" }); sim.run(10); sim.send({ cmd: "stoptest" }); sim.send({ cmd: "power", on: false }); sim.run(15); assert.ok(Math.abs(sim.vars["VELOCITY BODY Y"]) < 0.2); },
   "logs what the aircraft did during a test"() {
     const sim = new Sim(); sim.run(1); sim.send({ cmd: "test" }); sim.run(32);
