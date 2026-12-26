@@ -1,6 +1,6 @@
 // Turns the results of the checks into a comment for the pull request.
 //   node tools/ci/report.mjs <folder with results> [--changed=file with names] [--run=link] [--gate]
-// --gate: ends with an error if the agreement with pilots got clearly worse.
+// --gate: ends with an error if the agreement with pilots got clearly worse, or if it is bumpy far more often than in real life.
 // The results come from code that a stranger may have written, so only numbers and plain names are taken from them.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,19 +14,23 @@ const names = (list) => (Array.isArray(list) ? list : []).slice(0, 20).map((n) =
 /** How much the ranking may drop. Before and after use the same reports, so luck plays no part in the difference. */
 const WORSE = 0.02;
 
+/** How many times as often as in real life it may be bumpy at cruise, before a change that makes it bumpier is turned down */
+const TOO_OFTEN = { light: 1.5, moderate: 2 };
+
 /** Points an airliner may move away from real life before the comment says so */
 const FURTHER = 3;
 
-const tests = load("tests"), score = load("score"), before = load("before"), sabotage = load("sabotage"), airliners = load("airliners"), airlinersBefore = load("airliners-before"), out = ["<!-- open-turb-check -->"];
+const tests = load("tests"), score = load("score"), before = load("before"), sabotage = load("sabotage"), airliners = load("airliners"), airlinersBefore = load("airliners-before"), cruise = load("cruise"), cruiseBefore = load("cruise-before"), out = ["<!-- open-turb-check -->"];
 const failed = tests ? (Array.isArray(tests.failed) ? tests.failed.length : 0) + (Number(tests.broken) || 0) : 0, worse = score && before && score.ranking < before.ranking - WORSE;
 const missed = sabotage && Array.isArray(sabotage.missed) ? sabotage.missed : [];
-const verdict = !tests ? "❌ It did not build" : failed ? `❌ ${failed} ${failed === 1 ? "test" : "tests"} failed` : worse ? "⚠️ The tests pass, but it matches real pilots less well" : missed.length ? "⚠️ The tests pass, but they miss mistakes" : !score ? "⚠️ The tests pass, but the comparison with pilots did not finish" : "✅ All tests pass";
+const tooBumpy = cruise && cruiseBefore && ["light", "moderate"].some((l) => cruise[l] > TOO_OFTEN[l] * cruise.real?.[l] && cruise[l] > cruiseBefore[l]);
+const verdict = !tests ? "❌ It did not build" : failed ? `❌ ${failed} ${failed === 1 ? "test" : "tests"} failed` : worse ? "⚠️ The tests pass, but it matches real pilots less well" : tooBumpy ? "⚠️ The tests pass, but it is bumpy far more often than in real life" : missed.length ? "⚠️ The tests pass, but they miss mistakes" : !score ? "⚠️ The tests pass, but the comparison with pilots did not finish" : "✅ All tests pass";
 out.push(`## ${verdict}`, "");
 if (tests) out.push(`${number(tests.passed)} tests passed, ${failed} failed.`, ...names(tests.failed), "");
 
 if (score || Array.isArray(airliners)) {
   out.push("**What we are aiming for:** turbulence that is rough where real pilots found it rough, smooth where they found it smooth, and about as strong as in a real airliner. The tables show how close Open Turb is.", "");
-  if (score && before && Array.isArray(airliners) && Array.isArray(airlinersBefore)) out.push(JSON.stringify([score, airliners]) === JSON.stringify([before, airlinersBefore]) ? "**This change does not alter the turbulence in these comparisons.**" : "**This change alters the turbulence.** Compare the numbers before and after.", "");
+  if (score && before && Array.isArray(airliners) && Array.isArray(airlinersBefore)) out.push(JSON.stringify([score, airliners, cruise]) === JSON.stringify([before, airlinersBefore, cruiseBefore]) ? "**This change does not alter the turbulence in these comparisons.**" : "**This change alters the turbulence.** Compare the numbers before and after.", "");
 }
 
 if (score) {
@@ -40,6 +44,12 @@ if (score) {
   row("**Finds the rough air:** how often it is bumpy where pilots reported moderate or worse", (s) => s.roughFound);
   row("**Leaves smooth air alone:** how often it is smooth where pilots reported smooth", (s) => s.smoothFound);
   out.push("", "Nothing can reach 100% here: pilots judge by feel, in aircraft of all sizes, and a forecast is never exact.", "");
+}
+if (cruise?.real) {
+  out.push("### Is it bumpy as often as in real life?", "", `Finding rough air is easy if it is bumpy everywhere, so this counts how often it is bumpy at cruise, at ${number(cruise.places)} places drawn by lot. **It should be close to real life**, not as high as possible.`, "");
+  out.push(cruiseBefore ? "| | Real life | Before | Now |" : "| | Real life | Open Turb |", cruiseBefore ? "|---|---|---|---|" : "|---|---|---|");
+  for (const [name, level] of [["Light or worse", "light"], ["Moderate or worse", "moderate"]]) out.push(`| ${name} | ${[cruise.real[level], ...(cruiseBefore ? [cruiseBefore[level]] : []), cruise[level]].map((x) => `${number(100 * x, 1)}%`).join(" | ")} |`);
+  out.push("", ...(tooBumpy ? [`⚠️ This change makes it bumpy far more often than in real life. The check fails above ${number(100 * TOO_OFTEN.light * cruise.real.light)}% for light or worse, and ${number(100 * TOO_OFTEN.moderate * cruise.real.moderate, 1)}% for moderate or worse.`, ""] : []));
 }
 if (Array.isArray(airliners)) {
   const share = (list, plane, i) => { const level = Array.isArray(list) ? list.find((p) => p?.name === plane)?.levels?.[i] : null; return level ? (100 * level.peak) / level.real : NaN; };
@@ -68,4 +78,4 @@ if (option("changed")) {
 }
 if (/^https:\/\/github\.com\/[\w./-]+$/.test(option("run") ?? "")) out.push(`[Details, and a build to try in the sim](${option("run")}). How it feels in flight still needs a person.`);
 console.log(out.join("\n"));
-if (process.argv.includes("--gate") && worse) process.exitCode = 1;
+if (process.argv.includes("--gate") && (worse || tooBumpy)) process.exitCode = 1;

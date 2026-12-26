@@ -84,8 +84,8 @@ Everything is downloaded from [Open-Meteo](https://open-meteo.com). If one forec
 | Finds the rough air | **38%** | How often it is bumpy where pilots reported moderate turbulence or worse |
 | Leaves smooth air alone | **89%** | How often it is smooth where pilots reported smooth air |
 
-**Is it bumpy often enough?** At cruise, it is light or worse 11% of the time, and moderate or worse 1.7%. The curve that turbulence forecasters use, made from measurements by airliners,
-gives 14% and 1.3%. This was measured in one week of December, over the United States and Europe.
+**Is it bumpy often enough?** Not yet. At cruise, it is light or worse 4% of the time, and moderate or worse 0.5%. The curve that turbulence forecasters use, made from measurements by airliners,
+gives 14% and 1.3%. We measured this in a week of every month of 2026, at places over the United States drawn by lot.
 
 **Is it as strong as in a real airliner?** The largest bump in a minute of cruise, compared with an estimate from real airline flights. 100% is as strong as real life:
 

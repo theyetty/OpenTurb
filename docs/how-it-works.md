@@ -68,7 +68,16 @@ of a stretch of flight, so we take the roughest of five points along 40 km, and 
 an estimate from two sources: how each type responds to gusts, from the World Meteorological Organization's [AMDAR](https://community.wmo.int/en/activity-areas/aircraft-based-observations) documents, and how strong gusts were in 39 months of airline flights
 ([equations 7 and 8](https://doi.org/10.5194/amt-13-1373-2020)). The sizes and weights are public figures for the real aircraft.
 
-### 4. Can the tests be trusted?
+### 4. Is it bumpy as often as in real life?
+
+Finding rough air is easy if it is bumpy everywhere. So `tools/accuracy/cruise.mjs` puts Open Turb at cruise at places over the United States that were drawn by lot, in the first week of each month
+of 2026, and counts. Airliners meet light turbulence or worse about 14% of the time, and moderate or worse about 1.3%. That is the curve for 20,000 to 45,000 ft that turbulence forecasts are made with
+([mean and spread of EDR](https://doi.org/10.5194/amt-13-1373-2020): -2.953 and 0.602 for its logarithm). A change that goes far above that fails the check.
+
+`tools/accuracy/compare.mjs` uses the same places to compare formulas: each is scaled to be bumpy as often as real life, and then tried on the pilot reports. Half of the newer reports are
+kept back, and only used once, for the formula that is chosen.
+
+### 5. Can the tests be trusted?
 
 `tools/ci/sabotage.mjs` puts six mistakes into the code on purpose, one at a time, such as gusts that are twice as strong. The tests must notice every one.
 
@@ -77,16 +86,15 @@ an estimate from two sources: how each type responds to gusts, from the World Me
 - **They run without the sim.** They cannot say how it feels in the cockpit, or how the flight model of a certain add-on aircraft responds. That needs people who fly.
 - **Pilots report by feel,** in aircraft of all sizes, and often a little away from the place they name.
 - **The reports are from the United States only.** Europe and the rest of the world use other forecasts, and those are not compared yet.
-- **They do not show how often it should be bumpy.** Pilots report mostly when it is rough. So a change that makes everything rougher finds more of the rough air, and looks better here than it is.
-  Compare it with real measurements too: airliners meet light turbulence or worse about 14% of the time at cruise, and moderate or worse about 1.3%. That is the curve for 20,000 to 45,000 ft
-  that turbulence forecasts are made with ([mean and spread of EDR](https://doi.org/10.5194/amt-13-1373-2020): -2.953 and 0.602 for its logarithm).
+- **Pilots report mostly when it is rough.** So a change that makes everything rougher finds more of the rough air, and looks better in test 2 than it is. Always look at test 4 too.
 - **Steady turbulence is simpler than real life,** where it comes in bursts.
 
 ## Where it could get closer to real life
 
-- **Finding more of the rough air.** Open Turb is bumpy in only 38% of the places where pilots reported moderate or worse. Making wind shear stronger is not the answer:
-  twice as strong finds more, but would make a third of all cruise flight bumpy. It has to get better at telling where. How the wind stretches and turns
-  looks promising by itself, but needs more reports to be sure.
+- **Finding more of the rough air.** Open Turb is bumpy in only 38% of the places where pilots reported moderate or worse. Making wind shear much stronger is not the answer:
+  twice as strong finds more, but would make cruise moderate or worse about three times as often as in real life. It has to get better at telling where. High ground with a strong wind
+  over it may help a little, but that needs more reports to be sure. Looking only at how the wind stretches and turns does worse.
+- **Bumpy more often at cruise.** It is light or worse 4% of the time, and 14% in real life. It is closest in winter, and calmest in summer.
 - **Stronger peaks.** The largest bumps are 61 to 87% of the estimate.
 - **Air over mountains,** which is hard to see in a forecast.
 - **Pilot reports from other parts of the world.**

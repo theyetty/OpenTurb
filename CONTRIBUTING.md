@@ -77,13 +77,18 @@ that file.
 ```bash
 node tools/accuracy/score.mjs          # compared with 360 reports from pilots
 node tools/accuracy/airliners.mjs      # compared with seven real airliners
+node tools/accuracy/cruise.mjs         # is it bumpy as often as in real life?
 ```
 
-Run both before and after your change, and put the difference in your pull request. The check on GitHub fails if the match with pilots gets clearly worse.
+Run them before and after your change, and put the difference in your pull request. The check on GitHub fails if the match with pilots gets clearly worse,
+or if it gets bumpy far more often than in real life.
 
 The goal is to get as close to real life as possible. [How the tests work](docs/how-it-works.md#how-it-is-tested) also says where Open Turb is still far off.
 
 Do not make everything rougher to find more rough air. At cruise it should be light or worse about 14% of the time, and moderate or worse about 1.3%.
+
+**To try another formula,** add a line to `tools/accuracy/formulas.mjs` and run `node tools/accuracy/compare.mjs`. It needs no build. It makes every formula equally bumpy at cruise first, so you see
+whether yours really knows better where it is rough, and whether that could be luck. Leave the reports for `--final` alone: they are for one last test of a formula that is chosen.
 
 Do not adjust the numbers until these results look good. A change needs a reason from how the air or the aircraft works, and a flight in the sim.
 
