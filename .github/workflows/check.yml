@@ -53,6 +53,7 @@ jobs:
         run: |
           node tools/accuracy/score.mjs --json="$RESULT/score.json"
           node tools/accuracy/airliners.mjs --json="$RESULT/airliners.json"
+          node tools/accuracy/cruise.mjs --json="$RESULT/cruise.json"
       - name: Compare with the version before this pull request
         if: ${{ !cancelled() && steps.module.outcome == 'success' && github.event_name == 'pull_request' }}
         env:
@@ -62,6 +63,7 @@ jobs:
           (cd "$RUNNER_TEMP/before" && bash tools/build-module.sh)
           node tools/accuracy/score.mjs --module="$RUNNER_TEMP/before/PackageSources/modules/OpenTurb.wasm" --json="$RESULT/before.json"
           node tools/accuracy/airliners.mjs --module="$RUNNER_TEMP/before/PackageSources/modules/OpenTurb.wasm" --json="$RESULT/airliners-before.json"
+          node tools/accuracy/cruise.mjs --module="$RUNNER_TEMP/before/PackageSources/modules/OpenTurb.wasm" --json="$RESULT/cruise-before.json"
       - name: Test the tests
         if: ${{ !cancelled() && steps.module.outcome == 'success' }}
         run: node tools/ci/sabotage.mjs --json="$RESULT/sabotage.json"

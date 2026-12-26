@@ -30,6 +30,7 @@ reviews:
   path_filters:
     - "!PackageSources/OpenTurbApp/package-lock.json"
     - "!tools/accuracy/reports.json"
+    - "!tools/accuracy/cruise.json"
 
   path_instructions:
     - path: "**"

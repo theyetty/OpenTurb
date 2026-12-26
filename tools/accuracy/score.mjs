@@ -1,37 +1,15 @@
 // Compares Open Turb with turbulence that pilots reported: it is put where and when each report was made, with the forecast of that hour.
-//   node tools/accuracy/score.mjs [--json=file] [--module=OpenTurb.wasm]
-import { readFileSync, writeFileSync } from "node:fs";
-const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+//   node tools/accuracy/score.mjs [--json=file] [--module=OpenTurb.wasm] [--data=folder with the branch pilot-reports [--final]]
+// --final uses the reports that are kept back. Only for a formula that is chosen, and only once.
+import { writeFileSync } from "node:fs";
+import { option, pilotReports } from "./recorded.mjs";
 if (option("module")) process.env.OPENTURB_WASM = option("module");
-const { places, Sim } = await import("../fake-sim.mjs");
+const { fly } = await import("./fly.mjs");
 
-const { reports, keys, weather } = JSON.parse(readFileSync(new URL("reports.json", import.meta.url), "utf8"));
+const reports = pilotReports(option("data"), process.argv.includes("--final") ? "final" : "choose");
 const average = (list) => list.reduce((sum, x) => sum + x, 0) / list.length;
-
-function strength(report) {
-  const hour = new Date(Math.floor(report.time / 3600) * 3600000).toISOString().slice(0, 16), missing = [];
-  let ground = null;
-  const respond = (url) => ({ code: 200, placed: true, body: JSON.stringify(places(url).map(([lat, lon]) => {
-    const [elevation, ...values] = weather[`${hour} ${lat.toFixed(2)},${lon.toFixed(2)}`] ?? (missing.push([lat, lon]), []);
-    ground = Math.max(ground ?? -Infinity, elevation);
-    return { elevation, hourly: { time: ["", ""], ...Object.fromEntries(keys.map((key, i) => [key, values.slice(i * 2, i * 2 + 2)])) } };
-  })) });
-  const sim = new Sim({ now: report.time + 60, respond }), alt = report.ft * 0.3048, high = alt > 7000;
-  Object.assign(sim.vars, { "PLANE LATITUDE": report.lat, "PLANE LONGITUDE": report.lon, "PLANE ALTITUDE": alt, "PLANE ALT ABOVE GROUND": alt, "AIRSPEED TRUE": high ? 230 : 130, "AMBIENT DENSITY": 1.225 * Math.exp(-alt / 9500) });
-  sim.setSimTime(report.time);
-  sim.run(1, 10);
-  if (missing.length || ground === null) throw new Error(`No weather for the report at ${hour} ${report.lat},${report.lon}. Record the reports again.`);
-  // The height of the ground is that of the highest corner, so never below it
-  sim.vars["PLANE ALT ABOVE GROUND"] = Math.max(100, alt - ground);
-  // A pilot reports the worst of a stretch of flight, so this looks at 40 km around the place, within the square that has weather
-  const from = Math.floor(report.lon * 2) / 2, km = 1 / (111.2 * Math.cos(report.lat * Math.PI / 180));
-  return Math.max(...[0, -20, -10, 10, 20].map((east, i) => {
-    sim.vars["PLANE LONGITUDE"] = Math.min(from + 0.499, Math.max(from + 0.001, report.lon + east * km));
-    const status = sim.run(i ? 5 : 15, 10);
-    if (!status.source || sim.requests.length > 1) throw new Error("The module did not take the weather");
-    return status.edr;
-  }));
-}
+/** A pilot reports the worst of a stretch of flight, so this looks at 40 km around the place. */
+const strength = (report) => Math.max(...fly(report.recorded, report, [0, -20, -10, 10, 20].map((east) => [east, report.ft * 0.3048])));
 
 const LEVELS = [["Smooth", (l) => l === 0], ["Light", (l) => l > 0 && l < 1.5], ["Light to moderate", (l) => l === 1.5], ["Moderate or worse", (l) => l >= 2]];
 /** How often a rougher report got a higher strength than a smoother one. 0.5 is a coin toss, 1 is always. Equal counts as half. */
