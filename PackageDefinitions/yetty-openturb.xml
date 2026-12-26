@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Version="1.2.8">
+	<ItemSettings>
+		<ContentType>MISC</ContentType>
+		<Title>Open Turb</Title>
+		<Manufacturer/>
+		<Creator>yetty</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>UI_PATCH</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="ContentInfo">
+			<Type Version="0">ContentInfo</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageDefinitions\yetty-openturb\ContentInfo\</AssetDir>
+			<OutputDir>ContentInfo\yetty-openturb\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="openturb-efb-app">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\OpenTurbApp\dist\</AssetDir>
+			<OutputDir>html_ui\efb_ui\efb_apps\OpenTurbApp\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="openturb-module">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\modules\</AssetDir>
+			<OutputDir>modules\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>
+

@@ -1,0 +1,22 @@
+# Built
+node_modules/
+dist/
+build/
+Packages/
+PackagesMetadata/
+_PackageInt/
+PackageSources/modules/
+
+# From Microsoft's SDK, which does not allow sharing them. tools/setup.sh copies them from your own SDK.
+PackageSources/efb_api/
+PackageSources/vendor/
+PackageSources/OpenTurbApp/build.js
+PackageSources/OpenTurbApp/tsconfig.json
+PackageSources/OpenTurbApp/.env
+
+# Personal settings, and pictures for the download page with the scripts that make them
+*.xml.user
+docs/promo/
+docs/radar/
+tools/make-promo.mjs
+tools/make-description.mjs

@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Open Turb app preview</title>
+<style>
+  body { margin: 0; background: #444; font-family: sans-serif; }
+  #efb { width: 100vw; height: 100vh; }
+  .ui-view, .app-container, .openturb-app { width: 100%; height: 100%; }
+  button { border: 0; border-radius: 6px; background: #2a3344; color: #fff; }
+  button.selected, .selected > button { background: #3f76c9; }
+</style>
+<div id="efb" class="efb-view OpenTurbApp"></div>
+<script>
+  // Stand-ins for what the sim provides. The fake module answers like module/OpenTurb.cpp.
+  // Add ?past, ?off, ?ground ?checking, ?stopped, ?result, ?ahead, ?ahead,climb, ?turn, ?part, ?weather, ?side (vertical radar), ?low, ?ground, ?under500, ?search (no radar pictures), ?int (opens Intensity), ?sides, ?limited, ?hills (the sim gives the height of the ground), ?hist (opens History), ?diag (opens Diagnostics) or ?silent to the address to see those states.
+  const has = (word) => location.search.includes(word);
+  const handlers = {}, sent = (window.sent = []);
+  const state = { on: !has("off"), intensity: 1, test: 0 };
+  let t = 0;
+  const sample = () => {
+    t++;
+    const edr = has("ground") ? 0 : state.test ? { Light: 0.15, Moderate: 0.3, Severe: 0.5 }[state.level] : Math.max(0.01, 0.11 + 0.09 * Math.sin(t / 37) + 0.05 * Math.sin(t / 11) + (t % 140 > 110 ? 0.12 : 0));
+    const g = state.on || state.test ? edr * state.intensity * (0.25 + 0.9 * Math.random()) : 0;
+    const own = 0.03 + 0.05 * Math.random(); return [edr, g, Math.sqrt(g * g + own * own), own];
+  };
+  let now = [0, 0, 0, 0];
+  const past = Array.from({ length: 260 }, () => (now = sample()));
+  const reply = (event, data) => !has("silent") && setTimeout(() => (handlers[event] || []).forEach((h) => h(JSON.stringify(data))), 20);
+  const status = () => reply("OPENTURB_STATUS", {
+    on: state.on, idle: has("stopped") ? "Stopped for safety" : has("ground") ? "On the ground" : has("under500") ? "Low altitude" : state.on || state.test ? "" : "Turned off", test: state.test, testLevel: state.test ? state.level : "", resultLevel: has("result") ? "Moderate" : "", resultExpected: 0.112, resultFelt: 0.124, aircraft: "Airbus A320neo", airframe: "A20N", intensity: state.intensity,
+    source: has("weather") ? "" : "Met Office UK", region: "UK and Ireland", km: 2, loading: false, problem: has("weather") ? "The weather service did not answer (code 503)" : "", time: has("past") ? "past" : has("outside") ? "outside" : "live", weatherTime: 1798039200,
+    edr: now[0], category: now[0] < 0.1 ? "Smooth" : now[0] < 0.2 ? "Light" : now[0] < 0.45 ? "Moderate" : "Severe", shear: now[0], ground: 0, heat: 0, cloud: 0, sent: now[1], felt: now[2], simGust: now[3], simWindKt: 14, forecastWindKt: 22, groundShare: 0.64, gustShare: 0.87, altFt: has("ground") ? 1300 : has("under500") ? 1600 : 34000, radarOff: has("ground") ? "ground" : has("under500") ? "low" : "", ahead: has("ahead") ? "Moderate" : "", aheadMinutes: 5, aheadKnown: 10, aheadWay: has("climb") ? 1 : 0, aheadFt: 24000, smoothDownFt: 30000, smoothUpFt: has("climb") ? 29000 : 38000, checking: has("checking"),
+    route: has("turn") || has("ground") ? [] : Array.from({ length: has("part") ? 34 : 61 }, (_, i) => (has("ahead") && i > 29 && i < 47 ? (i > 36 && i < 41 && has("severe") ? 0.5 : 0.27) : has("ahead") && i > 22 && i < 52 ? 0.14 : 0.04)),
+    routeFt: has("turn") || has("ground") ? [] : has("climb") ? [16000, 19000, 22000, 25000, 28000, 31000] : Array(6).fill(34000),
+    check: has("stopped") ? "stopped: roll expected 0.0123, was 0.4031 (roll x1, side x1, up x1, speed x1)" : "roll x3.281, side x1, up x1, speed x1",
+    profile: [0.02, 0.17, 0.12, 0.08, 0.04, 0.03, 0.03, 0.04, 0.06, 0.1, 0.16, 0.23, 0.18, 0.09, 0.05, 0.04],
+  });
+  // A made-up jet stream with patches, as SendRadar would give it
+  const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
+  const noise = (x, y) => { const a = Math.floor(x), b = Math.floor(y), f = (t) => t * t * (3 - 2 * t), u = f(x - a), v = f(y - b); return (hash(a, b) * (1 - u) + hash(a + 1, b) * u) * (1 - v) + (hash(a, b + 1) * (1 - u) + hash(a + 1, b + 1) * u) * v; };
+  // Made-up mountains along the track (nm ahead, nm to the right), in feet
+  const hills = (x, y) => 1300 + Math.max(0, 15000 * Math.exp(-(((x - 24) / 9) ** 2) - (y / 22) ** 2) * (0.55 + 0.75 * noise(x / 2.2 + 9, y / 2.2)) - 600) + 500 * noise(x, y);
+  let ground = null; // sent by the app
+  const kept = { mode: "horizontal", range: 30, tilt: 0 };
+  const radar = (change) => {
+    const q = Object.assign(kept, change);
+    const low = has("low"), altFt = has("ground") ? 1400 : low ? 4200 : has("climb") ? 16000 : 34000, floor = 1300, steps = 48, across = 41, tall = q.range <= 15 ? 10000 : q.range <= 30 ? 20000 : 30000, lowFt = Math.max(floor - 0.05 * tall, altFt - tall * (low || has("climb") ? 0.25 : 0.5)); let cells = "";
+    for (let s = 0; s < steps; s++) for (let a = 0; a < across; a++) {
+      const nm = (s + 0.5) / steps * q.range, side = 2 * a / (across - 1) - 1, ft = q.mode === "vertical" ? lowFt + a / (across - 1) * tall : altFt + Math.tan(q.tilt / 57.3) * nm * 6076, x = q.mode === "vertical" ? nm : nm * Math.cos(side * 0.785), y = q.mode === "vertical" ? 0 : nm * Math.sin(side * 0.785);
+      const core = Math.exp(-(((ft - 33500 - 60 * x) / 3800) ** 2)) * Math.min(1, Math.max(0, (x - 8) / 20)), e = low || has("ground") ? 0.36 * Math.max(0, 1 - (ft - floor) / 5000) * (0.5 + noise(x / 3, y / 3 + ft / 1500)) : 0.04 + 0.62 * core * (0.25 + 1.1 * noise(x / 6 + 3, y / 6 + ft / 2200));
+      const land = ground && ground.rays > (q.mode === "vertical" ? 0 : 1) ? (q.mode === "vertical" ? hills(nm, 0) - tall / 40 : hills(x, y)) : floor;
+      cells += ft < land ? "~" : (has("part") && x > q.range * 0.6) || (has("sides") && Math.abs(y) > 18) ? "!" : String.fromCharCode(48 + Math.round(Math.min(0.6, e) * 100));
+    }
+    const path = Array.from({ length: 25 }, (_, i) => (has("climb") ? Math.min(33000, altFt + 270 * i * q.range / 24) : low ? Math.min(7000, altFt + 100 * i) : altFt));
+    reply("OPENTURB_RADAR", { mode: q.mode, range: q.range, altFt, tilt: q.tilt, lowFt, highFt: lowFt + tall, lat: 46, lon: 8, ground: ground && q.mode === "vertical" ? Array.from({ length: 97 }, (_, i) => hills(q.range * i / 96, 0)) : [], angle: 45, track: 87, steps, across, cells, path, loading: has("sides"), limited: has("limited") });
+  };
+  let report = "";
+  const details = () => reply("OPENTURB_DETAILS", {
+    version: has("old") ? "0.0.9" : "1.2.8", sim: "12.2.282174.999", fps: 47, rate: 1, report, simWind: [1.2, 2.3, 30], terrain: "in use",
+    tests: { Light: "A20N 100%, 10500 m, expected 0.055 g", Moderate: "A20N 100%, 10500 m, expected 0.112 g" },
+    events: [[1798038900, "Aircraft: A20N"], [1798038900, "On the ground"], [1798039010, "Weather from Met Office UK"], [1798039080, "Turbulence on"], [1798039090, "Controls: roll x3.281, side x1, up x1, speed x1"], ...(has("stopped") ? [[1798039180, "Controls: stopped: roll expected 0.0123, was 0.4031 (roll x3.281, side x1, up x1, speed x1)"], [1798039180, "Stopped for safety"]] : [])],
+  });
+  setInterval(() => { now = sample(); state.test = Math.max(0, state.test - 1); status(); }, 1000);
+  window.RegisterViewListener = (name, ready) => {
+    setTimeout(() => ready && ready(), 10);
+    return {
+      on: (e, h) => (handlers[e] = handlers[e] || []).push(h),
+      off() {}, trigger() {}, unregister() {},
+      call: (channel, event, payload) => {
+        if (channel === "GET_WORLD_ELEVATIONS_PATH") {
+          if (!has("hills")) return new Promise(() => {}); // a sim that never answers
+          const [from, to] = event, count = payload, spot = (i) => { const f = i / (count - 1), n = (from.lat + (to.lat - from.lat) * f - 46) * 60, e = (from.long + (to.long - from.long) * f - 8) * 60 * Math.cos(46 / 57.3), a = 87 / 57.3; return 0.3048 * hills(n * Math.cos(a) + e * Math.sin(a), e * Math.cos(a) - n * Math.sin(a)); };
+          window.asked = (window.asked || 0) + 1;
+          return new Promise((done) => setTimeout(() => done({ elevations: Array.from({ length: count }, (_, i) => spot(i)), cumulativeDistances: [] }), 30));
+        }
+        if (event !== "OPENTURB_COMMAND") return Promise.resolve();
+        const c = JSON.parse(payload);
+        if (c.cmd === "terrain") return (ground = c), Promise.resolve();
+        sent.push(c);
+        if (c.cmd === "history") reply("OPENTURB_HISTORY", { samples: past });
+        if (c.cmd === "power") state.on = c.on;
+        if (c.cmd === "intensity") state.intensity = c.value;
+        if (c.cmd === "test") (state.test = 20), (state.level = c.level);
+        if (c.cmd === "stoptest") state.test = 0;
+        if (c.cmd === "radar") return has("ground") || has("under500") || has("search") || has("off") ? 0 : (({ cmd, ...change }) => radar(change))(c), Promise.resolve();
+        if (c.cmd === "report") { report = "saving"; setTimeout(() => { report = has("failsave") ? "failed" : "saved"; details(); }, 300); }
+        if (c.cmd === "details" || c.cmd === "report") details();
+        else if (c.cmd !== "history") status();
+        return Promise.resolve();
+      },
+    };
+  };
+  window.Coherent = { trigger() {}, on: () => ({ clear() {} }), off() {}, call: () => Promise.resolve() };
+  window.SimVar = { GetSimVarValue: () => 0, SetSimVarValue: () => Promise.resolve(), GetRegisteredId: () => 0 };
+  window.GetStoredData = () => ""; window.SetStoredData = () => {};
+  window.garminsdk = {};
+  window.LatLong = class { constructor(lat, long) { this.lat = lat; this.long = long; } };
+  // Any other sim global: every property exists and does nothing.
+  const anything = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === "prototype" ? t.prototype : anything()), apply: () => anything() });
+  window.ViewListener = { ViewListener: class {} };
+  window.RunwayDesignator = anything(); window.Avionics = anything(); window.BaseInstrument = class {};
+  window.Include = { addScript() {}, addImport() {}, addImports() {} };
+</script>
+<script src="../PackageSources/OpenTurbApp/node_modules/@microsoft/msfs-sdk/msfssdk-iife.js"></script>
+<script>
+  const bus = { getSubscriber: () => ({ on: () => ({ handle: () => ({ destroy() {} }) }) }), getPublisher: () => ({ pub() {} }), on: () => ({ destroy() {} }), pub() {} };
+  let installed = [];
+  // The part of the EFB shell that an app registers with.
+  window.EFB_API = { loadCss: (u) => { window.cssUrl = u; return Promise.resolve(); }, use: (A) => installed.push(new A()) };
+</script>
+<script src="../PackageSources/OpenTurbApp/dist/OpenTurbApp.js"></script>
+<link rel="stylesheet" href="../PackageSources/OpenTurbApp/dist/OpenTurbApp.css" />
+<script>
+  (async () => {
+    const app = (window.app = installed[0]);
+    await app._install({ bus, options: {} });
+    const node = app.render();
+    msfssdk.FSComponent.render(node, document.getElementById("efb"));
+    window.view = node.instance;
+    view.onOpen();
+    if (has("side")) setTimeout(() => [...document.querySelectorAll(".settings span")].find((e) => e.textContent === "Vertical").parentElement.click(), 300);
+    if (has("int")) setTimeout(() => view.appViewService.open("Intensity"), 300);
+    if (has("hist")) setTimeout(() => view.appViewService.open("History"), 300);
+    if (has("diag")) setTimeout(() => view.appViewService.open("Diagnostics"), 300);
+    const tick = (t) => { view.onUpdate(t); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  })();
+</script>

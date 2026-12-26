@@ -1,0 +1,396 @@
+// The charts take whatever height is left, so every wrapper around the page must have one.
+.openturb-app,
+.app-container,
+.app-view-stack,
+.ui-view {
+  width: 100%;
+  height: 100%;
+}
+
+// Only the page that is open. The tablet marks the others, and names every wrapper "page".
+.ui-view.hidden {
+  display: none;
+}
+
+.turb-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  height: 100%;
+  padding: 3vh 4vw;
+  box-sizing: border-box;
+
+  background-color: #10141c;
+  color: #eef1f6;
+  font-size: 2vh;
+
+  .top,
+  .facts,
+  .settings {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  // Under the button, because the tablet covers the very top with its clock
+  .corner {
+    flex: 0 0 auto;
+  }
+
+  .version {
+    margin-top: 0.4vh;
+
+    color: #a9b3c4;
+    font-size: 1.5vh;
+    text-align: right;
+  }
+
+  .now {
+    flex: 1 1 0;
+  }
+
+  .headline {
+    font-size: 4.5vh;
+    font-weight: bold;
+  }
+
+  // Always room for two lines, so that the radar below does not move when the text changes
+  .detail {
+    height: 5.2vh;
+    overflow: hidden;
+
+    color: #a9b3c4;
+    line-height: 2.6vh;
+  }
+
+  .detail-rough {
+    color: #e8c62e;
+  }
+
+  .power {
+    justify-content: center;
+
+    width: 14vh;
+    height: 6vh;
+    margin: 0;
+
+    font-size: 2.6vh;
+    text-align: center;
+  }
+
+  .power-on {
+    background-color: #2f7d57;
+  }
+
+  .warning {
+    margin-top: 1.5vh;
+    padding: 1.2vh 1.6vh;
+
+    border-radius: 1vh;
+    background-color: #5c4316;
+  }
+
+  .facts {
+    align-items: flex-start;
+    margin: 0.8vh 0 1.2vh;
+  }
+
+  .fact {
+    flex: 1 1 0;
+  }
+
+  // The names of the weather sources are the longest.
+  .fact:first-child {
+    flex-grow: 1.35;
+  }
+
+  .fact-title,
+  .chart-title,
+  .credit {
+    color: #a9b3c4;
+    font-size: 1.7vh;
+  }
+
+  .fact-value {
+    font-size: 2.2vh;
+  }
+
+  .history {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .radar-title {
+    color: #eef1f6;
+    font-size: 2vh;
+    font-weight: bold;
+  }
+
+  .chart-title {
+    margin-bottom: 0.8vh;
+  }
+
+  .chart {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    margin-bottom: 1.6vh;
+  }
+
+  .key {
+    margin-right: 2vh;
+    padding-left: 1vh;
+  }
+
+  .key-sent {
+    border-left: 0.6vh solid #5aa9ff;
+  }
+
+  .key-sim {
+    border-left: 0.6vh solid #ff9f43;
+  }
+
+  .key-felt {
+    border-left: 0.6vh solid #8390a5;
+  }
+
+  .label {
+    flex: 0 0 auto;
+    margin: 0.6vh 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .settings {
+    flex: 0 0 auto;
+    justify-content: space-between;
+    margin-bottom: 0.8vh;
+  }
+
+  // Widths instead of gaps: the tablet's browser adds the gap before the first button too.
+  .step,
+  .percent,
+  .third {
+    flex: 0 0 31.5%;
+    margin: 0;
+  }
+
+  .step,
+  .third {
+    justify-content: center;
+
+    height: 5.5vh;
+
+    font-size: 2vh;
+    text-align: center;
+  }
+
+  .step {
+    font-size: 3vh;
+  }
+
+  .percent {
+    font-size: 2.3vh;
+    text-align: center;
+  }
+
+  .mode {
+    flex: 0 0 49%;
+    justify-content: center;
+
+    height: 5.5vh;
+    margin: 0;
+
+    font-size: 2vh;
+    text-align: center;
+  }
+
+  .radar-box {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .radar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  // In the corners that the fan leaves free
+  .knob {
+    position: absolute;
+    bottom: 1vh;
+    width: 14vh;
+  }
+
+  .knob-left {
+    left: 1vh;
+  }
+
+  .knob-right {
+    right: 1vh;
+  }
+
+  // Next to each other in the strip below the side view, where there is nothing to tilt
+  .knob-vertical {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+
+    width: 60%;
+
+    &.knob-right {
+      display: none;
+    }
+
+    .knob-buttons {
+      width: 14vh;
+      margin: 0 1.2vh 0 0;
+    }
+  }
+
+  .knob-value {
+    font-size: 2.2vh;
+  }
+
+  .knob-buttons {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 0.6vh;
+  }
+
+  .knob-button {
+    flex: 0 0 47%;
+    justify-content: center;
+
+    height: 5.5vh;
+    margin: 0;
+
+    font-size: 3vh;
+    text-align: center;
+  }
+
+  .radar-key {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 0.8vh 0 1.2vh;
+
+    color: #a9b3c4;
+    font-size: 1.6vh;
+  }
+
+  .key-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .swatch {
+    width: 1.5vh;
+    height: 1.5vh;
+    margin-right: 0.6vh;
+
+    border: 0.1vh solid #a9b3c4;
+  }
+
+  .note {
+    margin-top: 1vh;
+    color: #a9b3c4;
+  }
+
+  .chosen {
+    background-color: #2f7d57;
+  }
+
+  .footer {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 1.5vh;
+  }
+
+  .small {
+    flex: 0 0 25%;
+    justify-content: center;
+
+    height: 5vh;
+    margin: 0;
+
+    font-size: 1.9vh;
+    text-align: center;
+  }
+
+  .attention {
+    background-color: #5c4316;
+  }
+
+  .section {
+    flex: 0 0 auto;
+    margin: 1.8vh 0 0.8vh;
+
+    font-size: 2.2vh;
+    font-weight: bold;
+  }
+
+  .alone {
+    flex: 1 1 0;
+    margin: 1.2vh 0 0;
+    min-height: 0;
+  }
+
+  .row {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    margin-bottom: 0.6vh;
+    padding-left: 1.2vh;
+
+    border-left: 0.7vh solid #8390a5;
+  }
+
+  .good {
+    border-left-color: #3fae78;
+  }
+
+  .bad {
+    border-left-color: #e0803a;
+  }
+
+  .row-title {
+    flex: 0 0 22%;
+    color: #a9b3c4;
+  }
+
+  .row-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .event {
+    flex: 0 0 auto;
+    margin-bottom: 0.4vh;
+    overflow: hidden;
+
+    color: #c9d1de;
+    font-size: 1.7vh;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Last, so that it wins
+  .hidden {
+    display: none;
+  }
+}
