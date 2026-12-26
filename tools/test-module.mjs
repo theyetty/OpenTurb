@@ -2,6 +2,8 @@
 // --part=2/4 runs the second quarter of the tests, so that four copies can share the work.
 // --live checks real weather from Open-Meteo in every region, one request at a time.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { HEIGHTS, near, NOW, places, PRESSURES, Sim, weather } from "./fake-sim.mjs";
 
@@ -206,6 +208,20 @@ const tests = {
     }
     console.log(`    ready in ${ready} of 40 flights, wrong in ${wrong} of 120, largest writes ${Object.values(jump).map((x) => x.toFixed(2)).join(", ")}`);
     assert.ok(jump["VELOCITY BODY X"] < 1 && jump["VELOCITY BODY Y"] < 1 && jump["VELOCITY BODY Z"] < 1 && jump["ROTATION VELOCITY BODY Z"] < 0.25); assert.ok(ready >= 37); assert.ok(wrong <= 3);
+  },
+  "the radar only says that there is no turbulence when there is none"() {
+    // The app's own drawing code, on a canvas that only remembers the words
+    const app = new URL("../PackageSources/OpenTurbApp/", import.meta.url), built = createRequire(new URL("package.json", app))("esbuild").buildSync({ entryPoints: [fileURLToPath(new URL("src/Radar.ts", app))], bundle: true, write: false, format: "cjs", external: ["@microsoft/*", "@efb/*"], logLevel: "silent" });
+    const module = { exports: {} }; new Function("module", "exports", "require", "window", built.outputFiles[0].text)(module, module.exports, () => new Proxy({}, { get: () => class {} }), { innerHeight: 900 });
+    const says = (cell, mode) => {
+      const words = [], c = new Proxy({}, { get: (t, k) => t[k] ?? (k === "measureText" ? () => ({ width: 10 }) : k === "fillText" ? (text) => words.push(text) : () => ({ addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) });
+      const shown = { ...module.exports.blankPicture(mode, 30, 20000, false), track: 87, cells: `000${cell}` }; module.exports.RadarScreen.prototype.drawGrid.call({ shown, note: "", grid: { width: 600, height: 480, getContext: () => c } });
+      assert.ok(words.includes("Track 087"), "it did draw"); return words.includes("No turbulence in view");
+    };
+    for (const mode of ["horizontal", "vertical"]) {
+      for (let strength = 0; strength <= 60; strength++) assert.equal(says(String.fromCharCode(48 + strength), mode), strength < 10, `${mode}, EDR ${strength / 100}`);
+      assert.equal(says("!", mode), false, "not loaded yet"); assert.equal(says("~", mode), true, "ground");
+    }
   },
   "a bump is never taken for another unit"() {
     // Flights in which 1.2.8 pushed far too hard during the check, with the same bumps every time: roll taken for degrees, side for feet,

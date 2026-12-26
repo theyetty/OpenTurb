@@ -378,7 +378,7 @@ export class RadarScreen {
       drawAbove(c, p, l);
     }
     if (p.track >= 0) write(c, `Track ${String(p.track % 360 || 360).padStart(3, "0")}`, size * 0.6, size * 0.95, "left", LABEL);
-    const isSmooth = !/[:-}!]/.test(p.cells);
+    const isSmooth = !/[^0-9~]/.test(p.cells);
     write(c, this.note || (isSmooth ? "No turbulence in view" : ""), width - size * 0.6, size * 0.95, "right", this.note ? "#e8c62e" : LINE);
   }
 }
