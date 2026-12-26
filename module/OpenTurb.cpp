@@ -788,7 +788,7 @@ namespace
 
 		if (c.sun > 50 && agl < depth * 1.1)
 		{
-			const double lift = G / 290 * (0.25 * c.sun / 1200);
+			const double lift = G / 290 * (0.13 * c.sun / 1200);
 			causes.heat = cbrt(0.4 * lift) * Clamp((1.1 * depth - agl) / (0.2 * depth), 0, 1);
 		}
 		return causes;
