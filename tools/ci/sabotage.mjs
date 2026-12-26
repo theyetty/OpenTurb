@@ -19,6 +19,12 @@ const result = { caught: 0, missed: [], outdated: [] };
 try {
   for (const part of ["module", "tools", "PackageDefinitions", "PackageSources/OpenTurbApp/src", "PackageSources/OpenTurbApp/package.json", "PackageSources/OpenTurbApp/package-lock.json"]) cpSync(join(root, part), join(copy, part), { recursive: true });
   const code = join(copy, "module/OpenTurb.cpp"), good = readFileSync(code, "utf8");
+  const build = () => execFileSync(process.env.BASH_PATH ?? "bash", ["tools/build-module.sh"], { cwd: copy, stdio: ["ignore", "ignore", "inherit"] });
+  const env = { ...process.env, NODE_PATH: join(root, "PackageSources/OpenTurbApp/node_modules") };
+  const failure = () => (spawnSync(process.execPath, ["tools/test-all.mjs", "--stop"], { cwd: copy, env, encoding: "utf8" }).stdout.match(/^(?:FAIL|Part) (.*)/m) ?? [])[1];
+  build();
+  const already = failure();
+  if (already) throw new Error(`The tests fail without a mistake too, so this would prove nothing: ${already}`);
   for (const [name, right, wrong] of MISTAKES) {
     if (good.split(right).length !== 2) {
       result.outdated.push(name);
@@ -26,8 +32,8 @@ try {
       continue;
     }
     writeFileSync(code, good.replace(right, () => wrong));
-    execFileSync(process.env.BASH_PATH ?? "bash", ["tools/build-module.sh"], { cwd: copy, stdio: ["ignore", "ignore", "inherit"] });
-    const noticed = (spawnSync(process.execPath, ["tools/test-all.mjs", "--stop"], { cwd: copy, encoding: "utf8" }).stdout.match(/^FAIL (.*)/m) ?? [])[1];
+    build();
+    const noticed = failure();
     if (noticed) result.caught++;
     else result.missed.push(name);
     console.log(noticed ? `caught ${name}, by "${noticed}"` : `MISSED ${name}`);
