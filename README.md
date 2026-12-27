@@ -85,6 +85,8 @@ Everything is downloaded from [Open-Meteo](https://open-meteo.com). If one forec
 | Finds the rough air | **38%** | How often it is bumpy where pilots reported moderate turbulence or worse |
 | Leaves smooth air alone | **89%** | How often it is smooth where pilots reported smooth air |
 
+Note that this does not mean OpenTurb is not accurate. It means there is a difference between what pilots reported versus what OpenTurb saw. This can also be due to bad data or us not collecting enough reports. We are slowly gathering all the PIREP reports and comparing them, as we gather more we will get a better idea of what is wrong/right. This also could mean simply the weather forecast is not accurate. This is why I never expect this to get to 100%. Around 60-75% would be pretty good! 
+
 **Is it bumpy often enough?** Not yet. At cruise, it is light or worse 4% of the time, and moderate or worse 0.5%. The curve that turbulence forecasters use, made from measurements by airliners,
 gives 14% and 1.3%. We measured this in a week of every month of 2026, at places over the United States drawn by lot.
 
