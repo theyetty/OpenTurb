@@ -11,10 +11,10 @@
 <div id="efb" class="efb-view OpenTurbApp"></div>
 <script>
   // Stand-ins for what the sim provides. The fake module answers like module/OpenTurb.cpp.
-  // Add ?past, ?off, ?ground, ?cloud, ?checking, ?stopped, ?result, ?ahead, ?ahead,climb, ?turn, ?part, ?weather, ?side (vertical radar), ?low, ?ground, ?under500, ?search (no radar pictures), ?int (opens Intensity), ?sides, ?limited, ?hills (the sim gives the height of the ground), ?hist (opens History), ?diag (opens Diagnostics) or ?silent to the address to see those states.
+  // Add ?past, ?off, ?ground, ?cloud, ?checking, ?stopped, ?result, ?ahead, ?ahead,climb, ?turn, ?part, ?weather, ?side (vertical radar), ?low, ?ground, ?under500, ?search (no radar pictures), ?int (opens Settings), ?still (no scan line), ?sides, ?limited, ?hills (the sim gives the height of the ground), ?hist (opens History), ?diag (opens Diagnostics) or ?silent to the address to see those states.
   const has = (word) => location.search.includes(word);
   const handlers = {}, sent = (window.sent = []);
-  const state = { on: !has("off"), intensity: 1, test: 0 };
+  const state = { on: !has("off"), scanLine: !has("still"), intensity: 1, test: 0 };
   let t = 0;
   const sample = () => {
     t++;
@@ -26,7 +26,7 @@
   const past = Array.from({ length: 260 }, () => (now = sample()));
   const reply = (event, data) => !has("silent") && setTimeout(() => (handlers[event] || []).forEach((h) => h(JSON.stringify(data))), 20);
   const status = () => reply("OPENTURB_STATUS", {
-    on: state.on, idle: has("stopped") ? "Stopped for safety" : has("ground") ? "On the ground" : has("under500") ? "Low altitude" : state.on || state.test ? "" : "Turned off", test: state.test, testLevel: state.test ? state.level : "", resultLevel: has("result") ? "Moderate" : "", resultExpected: 0.112, resultFelt: 0.124, aircraft: "Airbus A320neo", airframe: "A20N", intensity: state.intensity,
+    on: state.on, scanLine: state.scanLine, idle: has("stopped") ? "Stopped for safety" : has("ground") ? "On the ground" : has("under500") ? "Low altitude" : state.on || state.test ? "" : "Turned off", test: state.test, testLevel: state.test ? state.level : "", resultLevel: has("result") ? "Moderate" : "", resultExpected: 0.112, resultFelt: 0.124, aircraft: "Airbus A320neo", airframe: "A20N", intensity: state.intensity,
     source: has("weather") ? "" : "Met Office UK", region: "UK and Ireland", km: 2, loading: false, problem: has("weather") ? "The weather service did not answer (code 503)" : "", time: has("past") ? "past" : has("outside") ? "outside" : "live", weatherTime: 1798039200,
     edr: now[0], category: now[0] < 0.1 ? "Smooth" : now[0] < 0.2 ? "Light" : now[0] < 0.45 ? "Moderate" : "Severe", shear: has("cloud") ? 0.02 : now[0], ground: 0, heat: 0, cloud: has("cloud") ? now[0] : 0, sent: now[1], felt: now[2], simGust: now[3], simWindKt: 14, forecastWindKt: 22, groundShare: 0.64, gustShare: 0.87, altFt: has("ground") ? 1300 : has("under500") ? 1600 : 34000, radarOff: has("ground") ? "ground" : has("under500") ? "low" : "", ahead: has("ahead") ? "Moderate" : "", aheadMinutes: 5, aheadKnown: 10, aheadWay: has("climb") ? 1 : 0, aheadFt: 24000, smoothDownFt: 30000, smoothUpFt: has("climb") ? 29000 : 38000, checking: has("checking"),
     route: has("turn") || has("ground") ? [] : Array.from({ length: has("part") ? 34 : 61 }, (_, i) => (has("ahead") && i > 29 && i < 47 ? (i > 36 && i < 41 && has("severe") ? 0.5 : 0.27) : has("ahead") && i > 22 && i < 52 ? 0.14 : 0.04)),
@@ -78,6 +78,7 @@
         sent.push(c);
         if (c.cmd === "history") reply("OPENTURB_HISTORY", { samples: past });
         if (c.cmd === "power") state.on = c.on;
+        if (c.cmd === "scanline") state.scanLine = c.on;
         if (c.cmd === "intensity") state.intensity = c.value;
         if (c.cmd === "test") (state.test = 20), (state.level = c.level);
         if (c.cmd === "stoptest") state.test = 0;
@@ -118,7 +119,7 @@
     window.view = node.instance;
     view.onOpen();
     if (has("side")) setTimeout(() => [...document.querySelectorAll(".settings span")].find((e) => e.textContent === "Vertical").parentElement.click(), 300);
-    if (has("int")) setTimeout(() => view.appViewService.open("Intensity"), 300);
+    if (has("int")) setTimeout(() => view.appViewService.open("Settings"), 300);
     if (has("hist")) setTimeout(() => view.appViewService.open("History"), 300);
     if (has("diag")) setTimeout(() => view.appViewService.open("Diagnostics"), 300);
     const tick = (t) => { view.onUpdate(t); requestAnimationFrame(tick); };

@@ -5,6 +5,8 @@ export type TestLevel = "Light" | "Moderate" | "Severe";
 
 /** Sent by the module once a second. See SendStatus in module/OpenTurb.cpp. */
 export interface ModuleStatus {
+  /** Whether a line sweeps over the radar */
+  scanLine: boolean;
   on: boolean;
   /** Why nothing is being sent to the sim, or empty if it is */
   idle: string;
@@ -178,6 +180,11 @@ export class ModuleLink {
 
   public setPower(on: boolean): void {
     this.send({ cmd: "power", on });
+  }
+
+  /** Whether a line sweeps over the radar */
+  public setScanLine(on: boolean): void {
+    this.send({ cmd: "scanline", on });
   }
 
   public setIntensity(value: number): void {

@@ -75,7 +75,6 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.status,
     this.props.link.silent
   );
-  private readonly intensity = this.status.map((s) => (s ? `Intensity ${Math.round(s.intensity * 100)}%` : "Intensity"));
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
@@ -126,6 +125,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     const { link } = this.props;
     const status = this.status.get();
     const off = this.whyOff(status);
+    if (status) this.screen?.setScanLine(status.scanLine);
     const picture = link.radar.get();
     if (off && picture) {
       link.radar.set(null); // out of date when it works again. This calls here again.
@@ -268,8 +268,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
         </div>
 
         <div class="settings">
-          <Button class="third" callback={(): void => void this.props.appViewService.open("Intensity")}>
-            <span>{this.intensity}</span>
+          <Button class="third" callback={(): void => void this.props.appViewService.open("Settings")}>
+            <span>Settings</span>
           </Button>
           <Button class="third" callback={(): void => void this.props.appViewService.open("History")}>
             <span>History</span>

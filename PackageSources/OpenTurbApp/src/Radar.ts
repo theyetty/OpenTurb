@@ -129,7 +129,7 @@ function outline(c: CanvasRenderingContext2D, l: Layout, from: number, to: numbe
  * A slice of the turbulence ahead: along the track from the side, or around it from above. It shows no rain.
  *
  * A line sweeps over it like on a radar, and leaves the newest picture behind it. The weather is painted once per sweep on
- * a canvas of its own, so that a frame only has to copy it.
+ * a canvas of its own, so that a frame only has to copy it. Without the line, a new picture is there at once.
  */
 export class RadarScreen {
   private now = document.createElement("canvas");
@@ -142,6 +142,7 @@ export class RadarScreen {
   private note = "";
   private message = "";
   private isScanning = true;
+  private hasScanLine = true;
   /** How far the sweep is, from 0 to 1 */
   private swept = 0;
   private isBackwards = false;
@@ -177,6 +178,10 @@ export class RadarScreen {
     if (isOther) {
       this.start(picture, true);
     }
+  }
+
+  public setScanLine(on: boolean): void {
+    this.hasScanLine = on;
   }
 
   /** Another range was chosen. What is known already moves to its new place at once. */
@@ -231,7 +236,10 @@ export class RadarScreen {
     }
 
     const isMoving = this.isScanning && !this.isHeld;
-    if (isMoving) {
+    if (isMoving && !this.hasScanLine) {
+      if (this.latest && this.latest !== p) this.start(this.latest, false);
+      this.swept = 1;
+    } else if (isMoving) {
       this.swept += Math.min(passed, 200) / 1000 / (this.isQuick ? QUICK_S : SWEEP_S);
       if (this.swept >= 1) {
         this.swept = 1;
@@ -240,7 +248,7 @@ export class RadarScreen {
     }
     const l = layOut(this.shown as RadarPicture, width, height);
     this.compose(c, l);
-    if (isMoving) {
+    if (isMoving && this.hasScanLine) {
       this.drawSweep(c, l);
     }
     c.drawImage(this.grid, 0, 0);

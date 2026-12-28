@@ -162,6 +162,7 @@ namespace
 	std::string g_fetchError;
 
 	bool g_on = true;
+	bool g_scanLine = true;
 	std::map<std::string, double> g_intensity;
 	std::string g_airframe, g_title;
 	bool g_settingsLoaded = false;
@@ -366,6 +367,7 @@ namespace
 		rapidjson::Writer<rapidjson::StringBuffer> w(out);
 		w.StartObject();
 		w.Key("on"); w.Bool(g_on);
+		w.Key("scanLine"); w.Bool(g_scanLine);
 		w.Key("check"); w.String(g_check.c_str());
 		w.Key("tests"); w.StartObject();
 		for (const auto& entry : g_testResults)
@@ -398,6 +400,8 @@ namespace
 			{
 				if (d.HasMember("on") && d["on"].IsBool())
 					g_on = d["on"].GetBool();
+				if (d.HasMember("scanLine") && d["scanLine"].IsBool())
+					g_scanLine = d["scanLine"].GetBool();
 				if (d.HasMember("intensity") && d["intensity"].IsObject())
 					for (const auto& m : d["intensity"].GetObject())
 						if (m.value.IsNumber() && !g_intensity.count(m.name.GetString()))
@@ -1860,6 +1864,7 @@ namespace
 		};
 		w.StartObject();
 		w.Key("on"); w.Bool(g_on);
+		w.Key("scanLine"); w.Bool(g_scanLine);
 		w.Key("idle"); w.String(Idle());
 		number("test", g_testLeft, 0);
 		w.Key("testLevel"); w.String(g_testLeft > 0 ? g_test->name : "");
@@ -2087,6 +2092,11 @@ namespace
 			g_on = d["on"].GetBool();
 			if (g_on)
 				ResetCheck();
+			Save();
+		}
+		else if (cmd == "scanline" && d.HasMember("on") && d["on"].IsBool())
+		{
+			g_scanLine = d["on"].GetBool();
 			Save();
 		}
 		else if (cmd == "intensity" && d.HasMember("value") && d["value"].IsNumber() && !g_airframe.empty())
