@@ -21,7 +21,7 @@ Strength is given as EDR, the measure used in aviation forecasts. In this projec
 | Wind shear | How fast the wind changes with height and distance |
 | Wind over the ground | Wind and gusts at the surface, less with height |
 | Warm rising air | Sunshine, and how high the air is being mixed |
-| Cloud | Storm energy from the forecast, and whether the sim says that you are in cloud or rain |
+| Cloud | Whether the sim says that you are in cloud, how hard it rains there, and the storm energy from the forecast. Without rain it stays light |
 
 A forecast is far too coarse to show single bumps. It decides **which areas** are rough. Open Turb then makes up the rest: patches of about 10 km for wind shear, and all single bumps.
 
@@ -45,7 +45,8 @@ because real gusts differ from one wing tip to the other. Gusts from ahead and b
 
 ### The radar and the warning
 
-Both look at the same forecast and the same patches that you will fly through, so they match what you will feel. They do not know about cloud ahead.
+Both look at the same forecast and the same patches that you will fly through, so they match what you will feel. They do not know about cloud,
+so the app says so when cloud is what makes it bumpy.
 
 ## How it is tested
 

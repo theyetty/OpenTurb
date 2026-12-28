@@ -799,8 +799,9 @@ namespace
 		if (!a.inCloud)
 			return 0;
 		const double updraught = sqrt(2 * std::max(0.0, cape));
+		const double storm = Mix(0.2, 1, Ramp(a.rain, 1, 8));
 		const double wet = 1 + 0.5 * Clamp(a.rain / 10, 0, 1);
-		return Clamp((0.06 + 0.005 * updraught) * wet, 0, 0.55);
+		return Clamp((0.06 + 0.005 * updraught * storm) * wet, 0, 0.55);
 	}
 
 	double Patch(double x, double y, double z)

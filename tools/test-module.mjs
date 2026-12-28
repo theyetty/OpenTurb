@@ -120,8 +120,10 @@ const tests = {
     for (const [more, why] of [[{ m: Array(129).fill(0) }, "did not match the ground below"], [{ m: Array(129).fill(3900) }, "did not match the ground below"], [{ m: [1, "x"] }, "not understood"], [{ m: [] }, "not understood"], [{ m: Array(129).fill(1e6) }, "not understood"], [{ rays: 0 }, "not understood"], [{ rays: 7 }, "not understood"], [{ range: 0 }, "not understood"], [{ lat: null }, "not understood"], [{ lat: 10 }, "did not match the ground below"], [{ half: 400, rays: 3 }, "not understood"], [{ m: "no" }, "not understood"]]) { const bad = start(); look(bad, "vertical", 4); terrain(bad, 0, 1, more); assert.equal(state(bad), why, JSON.stringify(more).slice(0, 60)); assert.deepEqual(look(bad, "vertical").ground, []); }
   },
   "clouds and thermals"() {
-    const run = (cape, cloud, sun = 0, agl = 5000) => { const sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape, sun }) }) }); Object.assign(sim.vars, { "AMBIENT IN CLOUD": cloud, "PLANE ALTITUDE": agl, "PLANE ALT ABOVE GROUND": agl }); return sim.run(10); };
-    assert.equal(run(2000, 0).cloud, 0); near(run(0, 1).cloud, 0.06, 0.01, "layer cloud"); assert.ok(run(2000, 1).cloud > 0.3, "storm cloud");
+    const run = (cape, cloud, sun = 0, agl = 5000, rain = 0) => { const sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape, sun }) }) }); Object.assign(sim.vars, { "AMBIENT IN CLOUD": cloud, "AMBIENT PRECIP RATE": rain, "PLANE ALTITUDE": agl, "PLANE ALT ABOVE GROUND": agl }); return sim.run(10); };
+    assert.equal(run(2000, 0).cloud, 0); near(run(0, 1).cloud, 0.06, 0.01, "layer cloud"); assert.ok(run(2000, 1, 0, 5000, 8).cloud > 0.45, "storm cloud with heavy rain");
+    // 1.2.9 said Moderate in any cloud over Brazil, because warm air there nearly always has a lot of storm energy
+    for (const cape of [600, 1000, 2240]) { const s = run(cape, 1, 0, 11300); assert.ok(s.cloud < 0.14, `dry cloud with ${cape} J/kg: ${s.cloud}`); assert.notEqual(s.category, "Moderate"); }
     near(run(0, 0, 600, 600).heat, 0.12, 0.03, "sunny afternoon"); assert.equal(run(0, 0, 600, 4000).heat, 0);
   },
   "moderate test: realistic size, no drift, frame rate does not matter"() {
@@ -277,7 +279,7 @@ const tests = {
   "each band feels like its name"() {
     // An A350 at 5,000 ft in cloud, where the storm energy sets the strength exactly
     const ride = (edr) => {
-      const cape = ((edr - 0.06) / 0.005) ** 2 / 2, sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape }) }) });
+      const cape = ((edr - 0.06) / 0.001) ** 2 / 2, sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape }) }) });
       Object.assign(sim.vars, { "AMBIENT IN CLOUD": 1, "PLANE ALTITUDE": 1600, "PLANE ALT ABOVE GROUND": 1500, "AMBIENT DENSITY": 1.06, "AIRSPEED TRUE": 150, "TOTAL WEIGHT": 230000, "WING AREA": 443, "WING SPAN": 64.75 });
       sim.run(20, 45); sim.trace = []; const s = sim.run(150, 45); near(s.edr, edr, 0.012, "strength");
       const of = (k) => rms(sim.trace.map((x) => x[k])), r = { name: s.category, felt: of("felt"), roll: of("roll") * 57.3, pitch: of("pitch") * 57.3 };
