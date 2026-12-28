@@ -53,7 +53,7 @@ namespace
 	const size_t HISTORY = 300;
 	const char* const SETTINGS_FILE = "\\work\\openturb.json";
 	const char* const REPORT_FILE = "\\work\\openturb-report.txt";
-	const char* const VERSION = "1.2.9";
+	const char* const VERSION = "1.2.10";
 	const size_t MAX_REPORT = 16000, MAX_EVENTS = 12;
 
 	struct Source
