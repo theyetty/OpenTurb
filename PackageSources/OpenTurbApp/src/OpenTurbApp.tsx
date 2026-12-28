@@ -12,9 +12,9 @@ import {
 import { FSComponent, VNode } from "@microsoft/msfs-sdk";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 import { HistoryPage } from "./HistoryPage";
-import { IntensityPage } from "./IntensityPage";
 import { MainPage } from "./MainPage";
 import { ModuleLink } from "./ModuleLink";
+import { SettingsPage } from "./SettingsPage";
 
 /** Set in build.js: where the built app is served from inside the sim. */
 declare const BASE_URL: string;
@@ -30,8 +30,8 @@ class OpenTurbAppView extends AppView<OpenTurbAppViewProps> {
     this.appViewService.registerPage("Main", () => (
       <MainPage appViewService={this.appViewService} link={this.props.link} />
     ));
-    this.appViewService.registerPage("Intensity", () => (
-      <IntensityPage appViewService={this.appViewService} link={this.props.link} />
+    this.appViewService.registerPage("Settings", () => (
+      <SettingsPage appViewService={this.appViewService} link={this.props.link} />
     ));
     this.appViewService.registerPage("History", () => (
       <HistoryPage appViewService={this.appViewService} link={this.props.link} />

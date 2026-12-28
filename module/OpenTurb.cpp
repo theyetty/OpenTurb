@@ -53,7 +53,7 @@ namespace
 	const size_t HISTORY = 300;
 	const char* const SETTINGS_FILE = "\\work\\openturb.json";
 	const char* const REPORT_FILE = "\\work\\openturb-report.txt";
-	const char* const VERSION = "1.2.9";
+	const char* const VERSION = "1.2.10";
 	const size_t MAX_REPORT = 16000, MAX_EVENTS = 12;
 
 	struct Source
@@ -162,6 +162,7 @@ namespace
 	std::string g_fetchError;
 
 	bool g_on = true;
+	bool g_scanLine = true;
 	std::map<std::string, double> g_intensity;
 	std::string g_airframe, g_title;
 	bool g_settingsLoaded = false;
@@ -366,6 +367,7 @@ namespace
 		rapidjson::Writer<rapidjson::StringBuffer> w(out);
 		w.StartObject();
 		w.Key("on"); w.Bool(g_on);
+		w.Key("scanLine"); w.Bool(g_scanLine);
 		w.Key("check"); w.String(g_check.c_str());
 		w.Key("tests"); w.StartObject();
 		for (const auto& entry : g_testResults)
@@ -398,6 +400,8 @@ namespace
 			{
 				if (d.HasMember("on") && d["on"].IsBool())
 					g_on = d["on"].GetBool();
+				if (d.HasMember("scanLine") && d["scanLine"].IsBool())
+					g_scanLine = d["scanLine"].GetBool();
 				if (d.HasMember("intensity") && d["intensity"].IsObject())
 					for (const auto& m : d["intensity"].GetObject())
 						if (m.value.IsNumber() && !g_intensity.count(m.name.GetString()))
@@ -799,8 +803,9 @@ namespace
 		if (!a.inCloud)
 			return 0;
 		const double updraught = sqrt(2 * std::max(0.0, cape));
+		const double storm = Mix(0.2, 1, Ramp(a.rain, 1, 8));
 		const double wet = 1 + 0.5 * Clamp(a.rain / 10, 0, 1);
-		return Clamp((0.06 + 0.005 * updraught) * wet, 0, 0.55);
+		return Clamp((0.06 + 0.005 * updraught * storm) * wet, 0, 0.55);
 	}
 
 	double Patch(double x, double y, double z)
@@ -1859,6 +1864,7 @@ namespace
 		};
 		w.StartObject();
 		w.Key("on"); w.Bool(g_on);
+		w.Key("scanLine"); w.Bool(g_scanLine);
 		w.Key("idle"); w.String(Idle());
 		number("test", g_testLeft, 0);
 		w.Key("testLevel"); w.String(g_testLeft > 0 ? g_test->name : "");
@@ -2086,6 +2092,11 @@ namespace
 			g_on = d["on"].GetBool();
 			if (g_on)
 				ResetCheck();
+			Save();
+		}
+		else if (cmd == "scanline" && d.HasMember("on") && d["on"].IsBool())
+		{
+			g_scanLine = d["on"].GetBool();
 			Save();
 		}
 		else if (cmd == "intensity" && d.HasMember("value") && d["value"].IsNumber() && !g_airframe.empty())

@@ -75,7 +75,6 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.status,
     this.props.link.silent
   );
-  private readonly intensity = this.status.map((s) => (s ? `Intensity ${Math.round(s.intensity * 100)}%` : "Intensity"));
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
@@ -126,6 +125,7 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     const { link } = this.props;
     const status = this.status.get();
     const off = this.whyOff(status);
+    if (status) this.screen?.setScanLine(status.scanLine);
     const picture = link.radar.get();
     if (off && picture) {
       link.radar.set(null); // out of date when it works again. This calls here again.
@@ -150,7 +150,9 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     this.range.set(picture.range);
     this.tilt.set(picture.tilt);
     const hasWeather = /[^!~]/.test(picture.cells);
-    this.screen?.set(picture, picture.limited ? "Download limit reached" : "", hasWeather || picture.limited ? "" : "Searching for data", true);
+    const status = this.status.get();
+    const note = picture.limited ? "Download limit reached" : status && isCloudy(status) ? "Cloud is not shown" : "";
+    this.screen?.set(picture, note, hasWeather || picture.limited ? "" : "Searching for data", true);
   }
 
   private setMode(mode: RadarMode): void {
@@ -266,8 +268,8 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
         </div>
 
         <div class="settings">
-          <Button class="third" callback={(): void => void this.props.appViewService.open("Intensity")}>
-            <span>{this.intensity}</span>
+          <Button class="third" callback={(): void => void this.props.appViewService.open("Settings")}>
+            <span>Settings</span>
           </Button>
           <Button class="third" callback={(): void => void this.props.appViewService.open("History")}>
             <span>History</span>
@@ -284,6 +286,9 @@ export class MainPage extends GamepadUiView<HTMLDivElement, MainPageProps> {
     ) as TVNode<HTMLDivElement>;
   }
 }
+
+/** Bumps from the cloud around the aircraft. The forecast does not say where cloud is, so neither the radar nor the warning knows about it. */
+const isCloudy = (s: ModuleStatus): boolean => s.cloud >= 0.1;
 
 /** What the turbulence is made of, strongest first */
 function causes(s: ModuleStatus): string {
@@ -308,6 +313,7 @@ function causes(s: ModuleStatus): string {
     .slice(0, 2) // two lines at most
     .map((part) => part[0]);
   const here = names.length ? `From ${names.join(", ")}` : "Calm air";
+  if (isCloudy(s)) return `${here}. The radar does not show cloud`;
   return !s.ahead && s.aheadKnown >= 2 ? `${here}. Nothing rough for ${s.aheadKnown} min` : here;
 }
 

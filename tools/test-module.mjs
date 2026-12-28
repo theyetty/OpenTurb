@@ -12,6 +12,13 @@ const mean = (list) => list.reduce((s, x) => s + x, 0) / list.length;
 // Strong jet stream: wind rises quickly between 400 and 250 hPa and changes from north to south.
 const jet = (i, corner) => [8, 12, 15, 20, 24, 28, 32, 52, 66, 62, 50][i] + (corner > 1 && i > 5 ? 9 : 0);
 
+/** The app's own drawing code */
+function drawing() {
+  const app = new URL("../PackageSources/OpenTurbApp/", import.meta.url), built = createRequire(new URL("package.json", app))("esbuild").buildSync({ entryPoints: [fileURLToPath(new URL("src/Radar.ts", app))], bundle: true, write: false, format: "cjs", external: ["@microsoft/*", "@efb/*"], logLevel: "silent" });
+  const module = { exports: {} }; new Function("module", "exports", "require", "window", "document", built.outputFiles[0].text)(module, module.exports, () => new Proxy({}, { get: () => class {} }), { innerHeight: 900 }, { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => t[k] ?? (() => {}), set: (t, k, v) => ((t[k] = v), true) }) }) });
+  return module.exports;
+}
+
 const tests = {
   "asks for the right place and time"() {
     const sim = new Sim(); sim.run(1);
@@ -120,8 +127,10 @@ const tests = {
     for (const [more, why] of [[{ m: Array(129).fill(0) }, "did not match the ground below"], [{ m: Array(129).fill(3900) }, "did not match the ground below"], [{ m: [1, "x"] }, "not understood"], [{ m: [] }, "not understood"], [{ m: Array(129).fill(1e6) }, "not understood"], [{ rays: 0 }, "not understood"], [{ rays: 7 }, "not understood"], [{ range: 0 }, "not understood"], [{ lat: null }, "not understood"], [{ lat: 10 }, "did not match the ground below"], [{ half: 400, rays: 3 }, "not understood"], [{ m: "no" }, "not understood"]]) { const bad = start(); look(bad, "vertical", 4); terrain(bad, 0, 1, more); assert.equal(state(bad), why, JSON.stringify(more).slice(0, 60)); assert.deepEqual(look(bad, "vertical").ground, []); }
   },
   "clouds and thermals"() {
-    const run = (cape, cloud, sun = 0, agl = 5000) => { const sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape, sun }) }) }); Object.assign(sim.vars, { "AMBIENT IN CLOUD": cloud, "PLANE ALTITUDE": agl, "PLANE ALT ABOVE GROUND": agl }); return sim.run(10); };
-    assert.equal(run(2000, 0).cloud, 0); near(run(0, 1).cloud, 0.06, 0.01, "layer cloud"); assert.ok(run(2000, 1).cloud > 0.3, "storm cloud");
+    const run = (cape, cloud, sun = 0, agl = 5000, rain = 0) => { const sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape, sun }) }) }); Object.assign(sim.vars, { "AMBIENT IN CLOUD": cloud, "AMBIENT PRECIP RATE": rain, "PLANE ALTITUDE": agl, "PLANE ALT ABOVE GROUND": agl }); return sim.run(10); };
+    assert.equal(run(2000, 0).cloud, 0); near(run(0, 1).cloud, 0.06, 0.01, "layer cloud"); assert.ok(run(2000, 1, 0, 5000, 8).cloud > 0.45, "storm cloud with heavy rain");
+    // 1.2.9 said Moderate in any cloud over Brazil, because warm air there nearly always has a lot of storm energy
+    for (const cape of [600, 1000, 2240]) { const s = run(cape, 1, 0, 11300); assert.ok(s.cloud < 0.14, `dry cloud with ${cape} J/kg: ${s.cloud}`); assert.notEqual(s.category, "Moderate"); }
     near(run(0, 0, 600, 600).heat, 0.12, 0.03, "sunny afternoon"); assert.equal(run(0, 0, 600, 4000).heat, 0);
   },
   "moderate test: realistic size, no drift, frame rate does not matter"() {
@@ -146,6 +155,20 @@ const tests = {
       const sim = rough(); stop(sim); sim.run(0.1); sim.trace = []; const s = sim.run(2); assert.equal(s.idle, why); assert.equal(rms(sim.trace.map((t) => t.g)), 0, why);
     }
     const sim = rough(); sim.send({ cmd: "intensity", value: 0 }); sim.trace = []; sim.run(3); assert.equal(rms(sim.trace.map((t) => t.g)), 0, "0%");
+  },
+  "remembers whether the radar has a scan line"() {
+    const sim = new Sim(); sim.run(1); assert.equal(sim.statuses.at(-1).scanLine, true); assert.equal(sim.send({ cmd: "scanline", on: false }).scanLine, false); sim.send({ cmd: "scanline", on: "x" }); sim.run(1); assert.equal(sim.statuses.at(-1).scanLine, false);
+    const again = new Sim({ file: sim.file }); again.run(1.5); assert.equal(again.statuses.at(-1).scanLine, false, "kept after a restart"); assert.equal(again.send({ cmd: "scanline", on: true }).scanLine, true);
+    const older = new Sim({ file: '{"on":true,"intensity":{}}' }); older.run(1.5); assert.equal(older.statuses.at(-1).scanLine, true, "settings of an older version");
+  },
+  "without the scan line the radar stands still, and shows new pictures at once"() {
+    const { RadarScreen, blankPicture } = drawing(), nothing = new Proxy({}, { get: (t, k) => t[k] ?? (k === "measureText" ? () => ({ width: 10 }) : () => ({ addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) });
+    for (const mode of ["horizontal", "vertical"]) for (const line of [true, false]) {
+      const element = () => ({ clientWidth: 600, clientHeight: 480, style: {}, getContext: () => nothing, getAttribute() {}, setAttribute() {} }), screen = new RadarScreen(element(), element()); let lines = 0, late = 0, time = 0;
+      screen.drawSweep = () => lines++; screen.setScanLine(line); const frames = (n) => { for (let i = 0; i < n; i++) screen.frame((time += 50)); };
+      for (let k = 0; k < 8; k++) { const picture = { ...blankPicture(mode, 30, 20000, false), cells: "0".repeat(1000 + k) }; screen.set(picture, "", "", true); frames(1); late += screen.shown !== picture || screen.swept !== 1; frames(29); }
+      if (line) { assert.ok(lines > 200, `${lines} lines`); assert.ok(late > 4); } else { assert.equal(lines, 0, "no line"); assert.equal(late, 0, "each picture at once"); screen.setRange(15); frames(5); assert.equal(screen.shown.range, 15); assert.equal(screen.swept, 0, "waits for the new range"); screen.setScanLine(true); screen.set({ ...blankPicture(mode, 15, 20000, false), cells: "0" }, "", "", true); frames(3); assert.ok(lines > 0, "back on"); }
+    }
   },
   "remembers intensity for each aircraft"() {
     const sim = new Sim(); sim.run(1); assert.equal(sim.statuses.at(-1).intensity, 1);
@@ -210,12 +233,11 @@ const tests = {
     assert.ok(jump["VELOCITY BODY X"] < 1 && jump["VELOCITY BODY Y"] < 1 && jump["VELOCITY BODY Z"] < 1 && jump["ROTATION VELOCITY BODY Z"] < 0.25); assert.ok(ready >= 37); assert.ok(wrong <= 3);
   },
   "the radar only says that there is no turbulence when there is none"() {
-    // The app's own drawing code, on a canvas that only remembers the words
-    const app = new URL("../PackageSources/OpenTurbApp/", import.meta.url), built = createRequire(new URL("package.json", app))("esbuild").buildSync({ entryPoints: [fileURLToPath(new URL("src/Radar.ts", app))], bundle: true, write: false, format: "cjs", external: ["@microsoft/*", "@efb/*"], logLevel: "silent" });
-    const module = { exports: {} }; new Function("module", "exports", "require", "window", built.outputFiles[0].text)(module, module.exports, () => new Proxy({}, { get: () => class {} }), { innerHeight: 900 });
+    // On a canvas that only remembers the words
+    const app = drawing();
     const says = (cell, mode) => {
       const words = [], c = new Proxy({}, { get: (t, k) => t[k] ?? (k === "measureText" ? () => ({ width: 10 }) : k === "fillText" ? (text) => words.push(text) : () => ({ addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) });
-      const shown = { ...module.exports.blankPicture(mode, 30, 20000, false), track: 87, cells: `000${cell}` }; module.exports.RadarScreen.prototype.drawGrid.call({ shown, note: "", grid: { width: 600, height: 480, getContext: () => c } });
+      const shown = { ...app.blankPicture(mode, 30, 20000, false), track: 87, cells: `000${cell}` }; app.RadarScreen.prototype.drawGrid.call({ shown, note: "", grid: { width: 600, height: 480, getContext: () => c } });
       assert.ok(words.includes("Track 087"), "it did draw"); return words.includes("No turbulence in view");
     };
     for (const mode of ["horizontal", "vertical"]) {
@@ -277,7 +299,7 @@ const tests = {
   "each band feels like its name"() {
     // An A350 at 5,000 ft in cloud, where the storm energy sets the strength exactly
     const ride = (edr) => {
-      const cape = ((edr - 0.06) / 0.005) ** 2 / 2, sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape }) }) });
+      const cape = ((edr - 0.06) / 0.001) ** 2 / 2, sim = new Sim({ respond: () => ({ code: 200, body: weather({ cape }) }) });
       Object.assign(sim.vars, { "AMBIENT IN CLOUD": 1, "PLANE ALTITUDE": 1600, "PLANE ALT ABOVE GROUND": 1500, "AMBIENT DENSITY": 1.06, "AIRSPEED TRUE": 150, "TOTAL WEIGHT": 230000, "WING AREA": 443, "WING SPAN": 64.75 });
       sim.run(20, 45); sim.trace = []; const s = sim.run(150, 45); near(s.edr, edr, 0.012, "strength");
       const of = (k) => rms(sim.trace.map((x) => x[k])), r = { name: s.category, felt: of("felt"), roll: of("roll") * 57.3, pitch: of("pitch") * 57.3 };
